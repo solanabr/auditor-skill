@@ -103,7 +103,7 @@ quick-scan selects, from `known-vectors/INDEX.md`:
   - crypto: 001, 004, 008, 013, 015, 020, 137;
   - backend: 054, 055;
   - frontend: 062, 072, 073;
-  - devops: 076, 077, 078, 079, 082, 083, 089, 091, 092, 097, 098, 100;
+  - devops: 076, 077, 078, 079, 082, 083, 089, 091, 092, 097, 098, 100, 144;
   - ai-agent: 110;
   - custody: 124.
 - **The marker rows of severity 9 or more whose markers occur:** 002, 003, 005, 006, 009, 011, 022, 030, 032, 034, 040, 053, 080, 102, 116, 119, 139, 140.
