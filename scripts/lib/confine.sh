@@ -833,8 +833,9 @@ confine_partial_clone() {
 # confine_repo <dir> <what> [<status>]: refuse <dir> (. for WT, or a confined directory) unless it is the
 # top level of a repository, or a bare repository, whose git directory and common directory resolve inside
 # WT and hold no named pipe or device (confine_git_files runs first), and, in strict mode, hold no symbolic
-# link, borrow no objects (objects/info/alternates), rewrite no commit's parents (info/grafts), and whose
-# work tree holds no file git would wait on (confine_work_files). In default mode (Rule 11f):
+# link, borrow no objects (objects/info/alternates, unless it names no object directory:
+# confine_alternates_named), rewrite no commit's parents (info/grafts), and whose work tree holds no file
+# git would wait on (confine_work_files). In default mode (Rule 11f):
 #   - . may also lie below the top level of a repository that tracks something there, as in a session
 #     started in a package of a monorepo (confine_repo_above): that top level is read, CONFINE_PREFIX is
 #     the path of WT in it, and its git directory must lie inside it;
@@ -923,7 +924,7 @@ confine_repo() {
     fi
     [ "$common" != "$gitdir" ] || break
   done
-  if [ -e "$common/objects/info/alternates" ]; then
+  if confine_alternates_named "$common/objects"; then
     [ "$CONFINE_STRICT" != 1 ] ||
       confine_refuse "$what borrows objects from another repository (objects/info/alternates); audit a full copy: $shown"
     confine_alternates_ok "$common/objects" || confine_refuse "$what $CONFINE_GIT_WHY: $shown"
@@ -1019,6 +1020,21 @@ confine_hook_links() { # confine_hook_links <git directory> <links, one to a lin
   done
   set +f
   return "$rc"
+}
+
+# confine_alternates_named <objects directory>: status 0 when its info/alternates borrows objects, or may:
+# the entry exists and is not a readable regular file, or holds a line other than a blank one or a comment,
+# as git reads the file. Status 1 when there is none, or the file is empty or holds only blank and comment
+# lines: git borrows nothing from it, so it is no alternates. Claude Code's Linux sandbox writes such an
+# empty file into the repositories it opens.
+confine_alternates_named() {
+  local f=$1/info/alternates line
+  [ -e "$f" ] || return 1
+  [ -f "$f" ] && [ -r "$f" ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|'#'*) ;; *) return 0 ;; esac
+  done < "$f"
+  return 1
 }
 
 # confine_alternates_ok <objects directory> [<depth>]: status 1 (CONFINE_GIT_WHY says why, after the
