@@ -231,7 +231,7 @@ fn run(args: &[OsString]) -> Result<(), Stop> {
     if confine::check(&wt, &dir, "the directory to scan")? != Kind::Dir {
         return Err(refuse(format!(
             "the directory to scan is not an existing directory: {}",
-            dir.shown()
+            dir.given()
         )));
     }
     // In default mode a --workflows that names no directory skips the workflow
@@ -245,7 +245,7 @@ fn run(args: &[OsString]) -> Result<(), Stop> {
             } else if confine::strict() {
                 return Err(refuse(format!(
                     "--workflows is not an existing directory: {}",
-                    wdir.shown()
+                    wdir.given()
                 )));
             } else {
                 no_workflows = Some(scan::Skipped {

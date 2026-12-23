@@ -842,6 +842,85 @@ fn a_writer_that_meets_another_waits_for_it() {
     }
 }
 
+#[test]
+fn a_reader_sees_the_store_in_one_state_while_another_process_writes_it() {
+    use std::process::{Command, Stdio};
+    use std::time::Duration;
+    const TEST: &str = "a_reader_sees_the_store_in_one_state_while_another_process_writes_it";
+    const CHILD: &str = "AUDITOR_TOOLS_TEST_MEM_WRITER";
+    // The writer is this test run again as another process: the locks on a file are
+    // a process's, so two connections of one would not meet here.
+    if let Some(db) = std::env::var_os(CHILD) {
+        let conn = rusqlite::Connection::open(db).expect("open the store");
+        conn.busy_timeout(Duration::from_secs(60))
+            .expect("set how long to wait");
+        conn.execute("UPDATE invariants SET status = 'after'", [])
+            .expect("write the store");
+        return;
+    }
+    let (_wt, db) = store_on_disk();
+    let rows = 5_000;
+    {
+        let conn = rusqlite::Connection::open(&db).expect("open the store");
+        let tx = conn.unchecked_transaction().unwrap();
+        for i in 0..rows {
+            tx.execute(
+                "INSERT INTO invariants (program_id, protocol_class, statement, source_fn, \
+                 cited_line, status) VALUES (?1, '', ?2, '', '', 'before')",
+                rusqlite::params![PROG, format!("{i} {}", "x".repeat(200))],
+            )
+            .unwrap();
+        }
+        tx.commit().unwrap();
+    }
+    let reader = mem::open_read_only(&db).expect("open the store to read it");
+    let mut statement = reader
+        .prepare("SELECT status FROM invariants ORDER BY inv_id")
+        .expect("prepare the read");
+    let mut read = statement.query([]).expect("start the read");
+    let first: String = read
+        .next()
+        .expect("read the first row")
+        .expect("a first row")
+        .get(0)
+        .unwrap();
+    assert_eq!(first, "before");
+
+    // A write that starts in the middle of the read waits for the reader to end.
+    let mut writer = Command::new(std::env::current_exe().expect("this test's path"))
+        .args(["--exact", TEST, "--test-threads=1"])
+        .env(CHILD, &db)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("start the writer");
+    std::thread::sleep(Duration::from_millis(1500));
+    let early = writer.try_wait().expect("look at the writer");
+    let mut seen = 1;
+    let mut after = 0;
+    while let Some(row) = read.next().expect("read a row") {
+        let status: String = row.get(0).unwrap();
+        after += usize::from(status != "before");
+        seen += 1;
+    }
+    drop(read);
+    drop(statement);
+    // The next query of the same call reads the same state.
+    let warm = mem::warm(&reader, PROG).expect("warm");
+    drop(reader);
+    let done = writer.wait().expect("wait for the writer");
+    assert!(early.is_none(), "the write did not wait: {early:?}");
+    assert_eq!((seen, after), (rows, 0), "rows read, rows of the write");
+    assert!(!warm.invariants.is_empty());
+    assert!(warm.invariants.iter().all(|i| i.status == "before"));
+
+    assert!(done.success(), "{done:?}");
+    let reader = mem::open_read_only(&db).expect("open the store again");
+    let warm = mem::warm(&reader, PROG).expect("warm");
+    assert!(warm.invariants.iter().all(|i| i.status == "after"));
+}
+
 fn put_finding_once(conn: &rusqlite::Connection) -> anyhow::Result<mem::PutOutcome> {
     mem::put_finding(
         conn,

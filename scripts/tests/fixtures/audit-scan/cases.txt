@@ -89,6 +89,8 @@
 2	audit-scan: refused: the directory to scan is not an existing directory: a.rs	a.rs
 2	audit-scan: refused: the directory to scan is not an existing directory: src/lib.rs	src/lib.rs
 2	audit-scan: refused: the directory to scan is not an existing directory: missing	missing
+2	audit-scan: refused: the directory to scan is not an existing directory: ./missing	./missing
+2	audit-scan: refused: the directory to scan is not an existing directory: ./a.rs	./a.rs
 2	audit-scan: refused: the directory to scan is not a regular file or a directory: fifo	fifo
 2	audit-scan: refused: the directory to scan holds a control character: src?x	src@NL@x
 2	audit-scan: refused: the directory to scan holds a control character: ?[31msrc	@ESC@[31msrc
@@ -108,6 +110,7 @@
 2	audit-scan: refused: --workflows is not a regular file or a directory: fifo	.	--workflows	fifo
 2s	audit-scan: refused: --workflows is not an existing directory: a.rs	.	--workflows	a.rs
 2s	audit-scan: refused: --workflows is not an existing directory: nope	.	--workflows	nope
+2s	audit-scan: refused: --workflows is not an existing directory: ./nope	.	--workflows	./nope
 2	audit-scan: refused: --workflows passes through a symbolic link: linkdir	.	--workflows	linkdir	--out	audit_1/prescan.json
 # --out
 2	audit-scan: refused: --out must be relative to the working directory: @SHOWN(@WT@/audit_1/prescan.json)@	src	--out	@WT@/audit_1/prescan.json

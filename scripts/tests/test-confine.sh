@@ -960,6 +960,12 @@ if mkfifo "$T/fifo-probe" 2>/dev/null; then
   done
   lib_bounded "$T/above/.git/HEAD" "$T/above/sub/dec" 'confine_tracked x; printf "[%s]" "$?"'
   check "... where confine_tracked fails closed (2) too" out_is '[2]'
+  # A .git that is a named pipe itself: git 2.53 and earlier walk past it, 2.54 and later stop there. The
+  # checks go on for both.
+  mkdir "$T/above/sub/pipe"; mkfifo "$T/above/sub/pipe/.git"
+  lib_bounded "$T/above/.git/HEAD" "$T/above/sub/pipe" 'CONFINE_CEILING="" hgit "$CONFINE_WT" rev-parse --is-inside-work-tree'
+  check "... and from below a .git that is itself a named pipe, whatever the git" \
+    refused "a named pipe or device is in the git directory, and git would wait on it for good: $(shown "$T/above/.git")"
   bounded "$T/above/.git/HEAD" script "$T/above/sub/dec" rundir.sh new audit
   check "rundir.sh new audit refuses there at once" refused_by rundir
   bounded "$T/above/.git/HEAD" script "$T/above/sub/dec" preflight.sh
@@ -1157,6 +1163,8 @@ done
 exec "$REAL_GIT" "\$@"
 EOF
   chmod +x "$T/slow/git"
+  # SLOW_KILLED is 0 only when the read runs on with no process group of its own; a read that ended before
+  # the signal leaves its own status in RC, which each check compares.
   slow_read() { # slow_read <signal> caller|group: a read with TMPDIR $T/tmp-<signal>, which <signal> ends once git sleeps
     local pid n=0 d="$T/tmp-$1"
     local -a start=("${SHELLS[0]}")
@@ -1179,7 +1187,7 @@ os.execvp(sys.argv[1], sys.argv[1:])' "${SHELLS[0]}")
       kill -"$1" "$pid" 2>/dev/null
     elif kill -0 -- "-$pid" 2>/dev/null; then
       kill -"$1" -- "-$pid" 2>/dev/null
-    else
+    elif kill -0 "$pid" 2>/dev/null; then
       SLOW_KILLED=0
     fi
     wait "$pid" 2>/dev/null
@@ -1190,7 +1198,7 @@ os.execvp(sys.argv[1], sys.argv[1:])' "${SHELLS[0]}")
   }
   slow_read ALRM caller
   check "... a caller an alarm ends while git reads leaves no directory under TMPDIR once git is done" \
-    test "$SLOW_LEFT:$SLOW_NOW" = "${SLOW_LEFT:-none}:"
+    test "$RC:$SLOW_LEFT:$SLOW_NOW" = "142:${SLOW_LEFT:-none}:"
   if ! command -v python3 >/dev/null 2>&1; then
     skp "... Ctrl-C: needs python3"
   elif slow_read INT group; [ "$SLOW_KILLED" = 0 ]; then

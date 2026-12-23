@@ -465,8 +465,10 @@ confine_git_candidate() {
 # confine_git_walk <absolute dir>: confine_git_check's walk, the way git's discovery goes (setup.c): in
 # each directory from <dir> up to CONFINE_CEILING (which, as for git, is not looked at), first .git, then
 # the directory itself as a bare repository, up to the first git takes. A .git file names the directory
-# to look at instead, and git goes no further whatever it finds there; a .git that is neither a file
-# nor a directory is passed over.
+# to look at instead, and git goes no further whatever it finds there. A .git that is neither a file nor
+# a directory (a named pipe, say) is passed over, as git 2.53 and earlier pass over it; git 2.54 and later
+# stop there (confine_no_repo). The walk goes on for both: stopping would miss what git 2.53 opens above,
+# and with a later git it can only refuse more.
 confine_git_walk() {
   local p=$1 g
   while :; do

@@ -170,7 +170,7 @@ pub struct ScanReport {
     pub remaining_accounts_sites: Vec<RemainingAccountsSite>,
     pub functions: Vec<FunctionDef>,
     /// Workflows read by the `--workflows` pass (empty without it): each
-    /// `.github/workflows/*.yml` as trigger → job → step facts.
+    /// `.github/workflows/*.yml` and `*.yaml` as trigger → job → step facts.
     pub workflows: Vec<crate::workflow::Workflow>,
     /// Every symbolic link the walk did not follow, every directory it did not
     /// enter, every `*.rs` file it did not parse, and every file a parsed one
@@ -190,21 +190,28 @@ pub struct Skipped {
 
 /// A file a parsed file brings in, which rustc compiles as part of it: the one a
 /// `#[path = "…"]` attribute names for a module declared without a body (`#[path
-/// = "cpi.inc"] mod cpi;`, a `path = "…"` in a `#[cfg_attr(…)]` too), or the one
-/// `include!` names (`include!("more.in")`). The walk lists it in `skipped`
-/// unless it parses it (`unparsed`).
+/// = "cpi.inc"] mod cpi;`, a `path = "…"` in a `#[cfg_attr(…)]` too), the one
+/// `include!` names (`include!("more.in")`), or the one a plain `mod x;` finds by
+/// its name. The walk lists it in `skipped` unless it parses it (`unparsed`), and
+/// a plain `mod`'s only where it did not enter the directory (`Scan::unentered`).
 #[derive(Debug, Serialize, Deserialize)]
 pub struct BroughtIn {
     pub line: usize,
-    /// `#[path]` or `include!`.
+    /// `#[path]`, `include!` or, for a plain `mod x;`, `mod` (`PLAIN_MOD`).
     pub by: String,
-    /// The path written; none for an `include!` of something other than a string
-    /// literal, such as `concat!(env!("OUT_DIR"), "/gen.rs")`.
+    /// The path written, or a plain `mod`'s name; none for an `include!` of
+    /// something other than a string literal, such as `concat!(env!("OUT_DIR"),
+    /// "/gen.rs")`.
     pub name: Option<String>,
-    /// For `#[path]`, the inline modules around it, outermost first, each as the
-    /// directory it adds: the value of its own `#[path]`, or else its name.
+    /// For `#[path]` and a plain `mod`, the inline modules around it, outermost
+    /// first, each as the directory it adds: the value of its own `#[path]`, or
+    /// else its name.
     pub within: Vec<String>,
 }
+
+/// `BroughtIn::by` of a module declared without a body or a `#[path]` that always
+/// applies, whose file rustc finds by the module's name.
+const PLAIN_MOD: &str = "mod";
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Arg {
@@ -430,7 +437,8 @@ pub fn scan_path_until(root: &Path, until: Option<Instant>) -> io::Result<ScanRe
 /// could not finish, or one past the report's cap or the scan's time) is listed in
 /// `skipped`, and so is every file a parsed one brings in by `#[path]` or
 /// `include!` that the walk does not parse (`unparsed`; one that lies where the
-/// walk would parse it, once the walk is done, `Scan::unreached`). Directories
+/// walk would parse it, once the walk is done, `Scan::unreached`), and every file
+/// a plain `mod` may find in a directory the walk did not enter. Directories
 /// named `.git` and `node_modules` below `root` are pruned, and so is one named
 /// `target` that cargo has built in (`cargo_built`), and, when `root` is the
 /// working directory, the run directories and the store an audit made in it
@@ -566,10 +574,16 @@ impl Scan<'_> {
     /// Each file a parsed one brings in, once the walk is done: in `skipped`, with
     /// why (`Reachable::entry`), at each place rustc may find it that the walk did
     /// not parse there (`placed`). When there is none, and the walk parsed the file
-    /// at no place, the first place where rustc finds no file is listed.
+    /// at no place, the first place where rustc finds no file is listed. One a plain
+    /// `mod` brings in is listed as `unentered` says.
     fn unreached(&mut self) {
         let base = lexical(&self.root);
         for r in std::mem::take(&mut self.reachable) {
+            if r.plain {
+                let mut entries = self.unentered(&base, &r);
+                self.report.skipped.append(&mut entries);
+                continue;
+            }
             let mut parsed = false;
             let mut absent = None;
             let mut entries = Vec::new();
@@ -587,6 +601,31 @@ impl Scan<'_> {
             }
             self.report.skipped.append(&mut entries);
         }
+    }
+
+    /// The entries of a file a plain `mod` brings in: each place it may lie in that
+    /// is in a directory the walk did not enter. Its places come in twos, `<name>.rs`
+    /// and `<name>/mod.rs` of one directory; rustc takes one of the two, so none is
+    /// listed for a directory where the walk parsed either. Nor is a place where the
+    /// walk found no file: a module may be one a `cfg` leaves out.
+    fn unentered(&self, base: &Path, r: &Reachable) -> Vec<Skipped> {
+        let mut entries = Vec::new();
+        for two in r.places.chunks(2) {
+            let found: Vec<Placed> = two.iter().map(|p| self.placed(base, p)).collect();
+            let parsed = two.iter().zip(&found).any(|(p, placed)| {
+                matches!(placed, Placed::Parsed) && self.parsed.contains(&folded(&p.at))
+            });
+            if parsed {
+                continue;
+            }
+            for (p, placed) in two.iter().zip(found) {
+                match placed {
+                    Placed::Unparsed(why) if why != NOT_FOUND => entries.push(r.entry(p, &why)),
+                    _ => {}
+                }
+            }
+        }
+        entries
     }
 
     /// What the walk tells of `p`, a place rustc may find a brought-in file in,
@@ -804,10 +843,12 @@ enum Brought {
 }
 
 /// A file a parsed one brings in by a name written, brought in `by`, at each of
-/// the `places` rustc may find it (`unparsed`).
+/// the `places` rustc may find it (`unparsed`), and whether a plain `mod` does
+/// (`Scan::unentered`).
 struct Reachable {
     places: Vec<Place>,
     by: String,
+    plain: bool,
 }
 
 /// A place rustc may find a brought-in file in: `at` as `lexical` gives it,
@@ -902,7 +943,8 @@ impl Brought {
 /// the walk lists it: for an `include!` of a name that is not a string literal,
 /// which names no file to place, `path` itself; else by each place rustc may find
 /// it (`Reachable`). That is from the directory of `path`, and for a `#[path]`
-/// inside inline modules from there through the modules' directories, below one
+/// inside inline modules, or a plain `mod` anywhere (`<name>.rs`, then
+/// `<name>/mod.rs`), from there through the modules' directories, below one
 /// named for `path` unless rustc takes `path` for a mod.rs, as it takes a
 /// `mod.rs`, a crate's root of any name and a file a `#[path]` brings in. The walk
 /// cannot tell the last two, so for a file not named `mod.rs` it tries both
@@ -926,26 +968,32 @@ fn unparsed(root: &Path, path: &Path, b: &BroughtIn) -> Brought {
         });
     };
     let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
-    let dirs = if b.within.is_empty() {
+    let plain = b.by == PLAIN_MOD;
+    let dirs = if b.within.is_empty() && !plain {
         vec![dir]
     } else {
         let mut stem = dir.clone();
         stem.extend(path.file_stem());
         stem.extend(&b.within);
-        let mut plain = dir;
-        plain.extend(&b.within);
+        let mut beside = dir;
+        beside.extend(&b.within);
         match path.file_name().map(OsStr::as_bytes) {
-            Some(b"mod.rs") => vec![plain],
-            Some(b"lib.rs" | b"main.rs") => vec![plain, stem],
-            _ => vec![stem, plain],
+            Some(b"mod.rs") => vec![beside],
+            Some(b"lib.rs" | b"main.rs") => vec![beside, stem],
+            _ => vec![stem, beside],
         }
     };
     let base = lexical(root);
-    let places = dirs
-        .iter()
-        .map(|d| place_of(root, &base, &d.join(name)))
-        .collect();
-    Brought::Reachable(Reachable { places, by })
+    let mut places = Vec::new();
+    for d in &dirs {
+        if plain {
+            places.push(place_of(root, &base, &d.join(format!("{name}.rs"))));
+            places.push(place_of(root, &base, &d.join(name).join("mod.rs")));
+        } else {
+            places.push(place_of(root, &base, &d.join(name)));
+        }
+    }
+    Brought::Reachable(Reachable { places, by, plain })
 }
 
 /// The place `written` names, for the root `root` (`base` as `lexical` gives it).
@@ -2062,7 +2110,7 @@ struct FileVisitor<'t> {
     functions: Vec<FunctionDef>,
     brought_in: Vec<BroughtIn>,
     /// The inline modules the visit is in, outermost first, each as the
-    /// directory it adds to a `#[path]` inside it (`BroughtIn::within`).
+    /// directory it adds to a file brought in inside it (`BroughtIn::within`).
     mods: Vec<String>,
 }
 
@@ -2310,7 +2358,8 @@ impl<'ast> Visit<'ast> for FileVisitor<'_> {
 
     fn visit_item_mod(&mut self, node: &'ast syn::ItemMod) {
         // A module declared without a body, from the file each of its `path`
-        // attributes names; one with a body adds a directory to those inside it.
+        // attributes names, or by its own name unless one of them always applies;
+        // one with a body adds a directory to those inside it.
         let paths = path_values(&node.attrs);
         let inline = node.content.is_some();
         if inline {
@@ -2323,6 +2372,15 @@ impl<'ast> Visit<'ast> for FileVisitor<'_> {
                     line: node.mod_token.span.start().line,
                     by: "#[path]".to_string(),
                     name: Some(name),
+                    within: self.mods.clone(),
+                };
+                self.list(1, brought, |v| &mut v.brought_in);
+            }
+            if !has_attr_path(&node.attrs, "path") {
+                let brought = BroughtIn {
+                    line: node.mod_token.span.start().line,
+                    by: PLAIN_MOD.to_string(),
+                    name: Some(ident_name(&node.ident)),
                     within: self.mods.clone(),
                 };
                 self.list(1, brought, |v| &mut v.brought_in);

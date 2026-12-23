@@ -436,6 +436,7 @@ fn confine_rs_refuses_what_git_would_wait_on_in_confine_sh_s_words() {
         "linked config",
         "above a decoy",
         "above a decoy git does not take",
+        "above a .git that is a named pipe",
         "link in the git directory",
         "gitfile",
         "gitfile with a NUL",
@@ -499,6 +500,15 @@ fn confine_rs_refuses_what_git_would_wait_on_in_confine_sh_s_words() {
                     wt.write("sub/.git/HEAD", b"ref:\x0brefs/heads/main\n");
                 }
                 from = wt.path("sub");
+                pipes.push(wt.path(".git/HEAD"));
+            }
+            "above a .git that is a named pipe" => {
+                // git 2.53 and earlier walk past sub/.git, 2.54 and later stop
+                // there; both sides go on to the repository above.
+                fs::remove_file(wt.path(".git/HEAD")).expect("rm HEAD");
+                wt.mkdir("sub");
+                from = wt.path("sub");
+                pipes.push(wt.path("sub/.git"));
                 pipes.push(wt.path(".git/HEAD"));
             }
             "link in the git directory" => {

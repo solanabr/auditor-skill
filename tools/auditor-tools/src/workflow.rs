@@ -1,5 +1,5 @@
-//! A workflow-aware pass over `.github/workflows/*.yml`, with a hand-written
-//! strict-subset YAML parser.
+//! A workflow-aware pass over `.github/workflows/*.yml` and `*.yaml`, with a
+//! hand-written strict-subset YAML parser.
 //!
 //! The parser is not a general YAML library. It reads the block and flow subset
 //! GitHub Actions workflows are written in: block mappings and sequences, flow

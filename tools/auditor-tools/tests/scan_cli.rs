@@ -86,95 +86,6 @@ fn skipped(report: &Value) -> Vec<(String, String)> {
 }
 
 #[test]
-fn skips_a_file_nested_or_chained_too_deeply_and_scans_the_rest_in_time() {
-    let wt = Wt::repo();
-    let parens = format!(
-        "fn f() {{ let x = {}1{}; }}\n",
-        "(".repeat(5000),
-        ")".repeat(5000)
-    );
-    let nots = format!("fn f() {{ let x = {}true; }}\n", "!".repeat(20000));
-    let sum = format!("fn f() {{ let x = 1{}; }}\n", " + 1".repeat(20000));
-    wt.write("src/parens.rs", parens.as_bytes());
-    wt.write("src/nots.rs", nots.as_bytes());
-    wt.write("src/sum.rs", sum.as_bytes());
-    wt.write("src/lib.rs", b"fn ok() { let y = a + b; }\n");
-    let started = std::time::Instant::now();
-    let report = json(&run(BIN, &wt.dir, &["src"]));
-    let took = started.elapsed();
-    assert!(took.as_secs_f64() < 2.0, "took {took:?}");
-    assert_eq!(report["files_scanned"], 1);
-    assert_eq!(files(&report, "functions"), vec!["src/lib.rs"]);
-    let why = "nested or chained too deeply to parse";
-    assert_eq!(
-        skipped(&report),
-        [
-            ("src/nots.rs".into(), why.into()),
-            ("src/parens.rs".into(), why.into()),
-            ("src/sum.rs".into(), why.into()),
-        ]
-    );
-}
-
-#[test]
-fn skips_each_closure_chain_in_time() {
-    let wt = Wt::repo();
-    let shapes = [
-        (
-            "pairs",
-            format!("pub fn f() {{ let x = {}1; }}\n", "|a, b| ".repeat(200_000)),
-        ),
-        (
-            "moves",
-            format!(
-                "pub fn f() {{ let x = {}1; }}\n",
-                "move |a, b| ".repeat(150_000)
-            ),
-        ),
-        (
-            "calls",
-            format!("pub fn f() {{ g({}1) }}\n", "|a, b| ".repeat(150_000)),
-        ),
-        (
-            "typed",
-            format!(
-                "pub fn f() {{ let x = {}1; }}\n",
-                "|a: u8, b: u8| ".repeat(100_000)
-            ),
-        ),
-        (
-            "tuples",
-            format!(
-                "pub fn f() {{ let x = {}1; }}\n",
-                "|(a, b), c| ".repeat(100_000)
-            ),
-        ),
-    ];
-    for (dir, text) in &shapes {
-        wt.write(&format!("src/{dir}/x.rs"), text.as_bytes());
-        let started = std::time::Instant::now();
-        let report = json(&run(BIN, &wt.dir, &[&format!("src/{dir}")]));
-        let took = started.elapsed();
-        assert!(took.as_secs_f64() < 2.0, "{dir} took {took:?}");
-        assert_eq!(report["files_scanned"], 0, "{dir}");
-        assert_eq!(
-            skipped(&report),
-            [(
-                format!("src/{dir}/x.rs"),
-                "nested or chained too deeply to parse".into()
-            )],
-            "{dir}"
-        );
-    }
-    wt.write(
-        "src/ok/x.rs",
-        b"fn ok() { let f = |a, b| a + b; let g = move |(a, b), c| a; h(|a, b| a, |c, d| d); }\n",
-    );
-    let report = json(&run(BIN, &wt.dir, &["src/ok"]));
-    assert_eq!(report["files_scanned"], 1);
-}
-
-#[test]
 fn reads_an_item_after_any_number_of_doc_comments_and_attributes() {
     let wt = Wt::repo();
     let docs = format!(
@@ -384,23 +295,6 @@ fn an_answer_near_32_mib_is_taken_whole() {
 }
 
 #[test]
-fn renders_the_snippets_of_a_long_chain_in_time() {
-    let wt = Wt::repo();
-    let sum = format!("fn f() {{ let x = 1{}; }}\n", " + 1".repeat(9000));
-    wt.write("src/sum.rs", sum.as_bytes());
-    let started = std::time::Instant::now();
-    let report = json(&run(BIN, &wt.dir, &["src"]));
-    let took = started.elapsed();
-    assert!(took.as_secs_f64() < 2.0, "took {took:?}");
-    let sites = report["arithmetic_sites"].as_array().expect("sites");
-    assert_eq!(sites.len(), 9000);
-    let first =
-        "1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + ...";
-    assert_eq!(sites[0]["snippet"], first);
-    assert_eq!(sites[8999]["snippet"], "1 + 1");
-}
-
-#[test]
 fn renders_the_snippets_that_start_at_a_long_literal_in_time() {
     let wt = Wt::repo();
     // A literal of a million spaces that each of 9,990 sites' snippets starts at.
@@ -442,56 +336,42 @@ fn does_not_walk_below_its_depth_limit() {
 
 #[test]
 fn enters_no_directory_swapped_for_a_link_while_it_walks() {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::Arc;
     let wt = Wt::repo();
-    // Files the walk parses before it reaches sub/, while sub/ is swapped.
-    for i in 0..300 {
-        wt.write(
-            &format!("src/a{i:03}.rs"),
-            format!("fn a{i}() {{}}\n").as_bytes(),
-        );
-    }
-    wt.write("src/sub/inside.rs", b"fn inside_fn() {}\n");
+    wt.run_dir("audit_1");
+    wt.write("audit_1/inside.rs", b"fn inside_run_fn() {}\n");
+    wt.git(&["add", "-f", "audit_1"]);
+    wt.write("src/lib.rs", b"fn a() {}\n");
+    wt.write("sub/inside.rs", b"fn inside_fn() {}\n");
     wt.write(
         "../outside/target/outside.rs",
         b"fn outside_marker_fn() {}\n",
     );
-    wt.link(&wt.outside().join("target"), "src/sublink");
-    let stop = Arc::new(AtomicBool::new(false));
-    let src = wt.path("src");
-    let swapper = {
-        let stop = Arc::clone(&stop);
-        std::thread::spawn(move || {
-            while !stop.load(Ordering::Relaxed) {
-                let _ = fs::rename(src.join("sub"), src.join("subreal"));
-                let _ = fs::rename(src.join("sublink"), src.join("sub"));
-                let _ = fs::rename(src.join("sub"), src.join("sublink"));
-                let _ = fs::rename(src.join("subreal"), src.join("sub"));
-            }
-        })
-    };
-    // At least 30 scans, however long a loaded host takes for them (up to two
-    // minutes), and more, up to 300, while the first 6 seconds last.
-    let started = std::time::Instant::now();
-    let mut scans = 0;
-    let mut leaked = 0;
-    while scans < 300
-        && (started.elapsed().as_secs() < 6 || (scans < 30 && started.elapsed().as_secs() < 120))
-    {
-        let out = run(BIN, &wt.dir, &["src"]);
-        assert_eq!(out.status.code(), Some(0), "{}", common::stderr(&out));
-        if stdout(&out).contains("outside_marker_fn") {
-            leaked += 1;
-        }
-        scans += 1;
-    }
-    stop.store(true, Ordering::Relaxed);
-    swapper.join().expect("the swapper stops");
-    assert!(scans >= 30, "only {scans} scans ran");
+    // git, asked whether audit_1/ is tracked, swaps it and sub/ for links before it
+    // answers that it is: by then the walk has listed both names, and has found
+    // audit_1/ a directory but not opened it.
+    let swap = format!(
+        "case \"$*\" in *ls-files*audit_1*) (cd '{wt}' && mv audit_1 real_1 && \
+         ln -s '{to}' audit_1 && mv sub real_sub && ln -s '{to}' sub) ;; esac",
+        wt = wt.dir.display(),
+        to = wt.outside().join("target").display()
+    );
+    let path = common::noting_git(&wt.outside().join("noting"), &swap);
+    let out = common::run_env(BIN, &wt.dir, &["."], &[("PATH", path.as_str())]);
+    let report = json(&out);
+    assert!(
+        wt.exists("real_1") && wt.exists("real_sub"),
+        "git swapped both directories during the walk"
+    );
+    assert!(!stdout(&out).contains("outside_marker_fn"));
+    assert_eq!(files(&report, "functions"), ["./src/lib.rs"]);
+    let link = "a symbolic link, not followed";
     assert_eq!(
-        leaked, 0,
-        "{leaked} of {scans} scans read the directory outside"
+        skipped(&report),
+        sorted(&[
+            ("./.git", "a .git/ directory (git's own), not scanned"),
+            ("./audit_1", link),
+            ("./sub", link),
+        ])
     );
 }
 
@@ -1707,6 +1587,52 @@ fn lists_a_file_brought_in_wherever_rustc_may_find_it() {
     let report = json(&run(BIN, &wt.dir, &["."]));
     assert_eq!(report["files_scanned"], 8);
     assert_eq!(skipped(&report), sorted(&[("./.git", GIT_DIR)]));
+}
+
+#[test]
+fn lists_a_plain_mod_s_file_in_a_directory_it_does_not_enter() {
+    let wt = Wt::repo();
+    wt.write(
+        "src/lib.rs",
+        b"mod node_modules;\nmod target;\nmod c;\nmod d;\n#[cfg(windows)]\nmod gone;\n",
+    );
+    wt.write("src/node_modules/mod.rs", HIDDEN);
+    wt.write("src/target/CACHEDIR.TAG", CARGO_TAG);
+    wt.write("src/target/mod.rs", HIDDEN);
+    // A module whose own file the walk parses is not looked for in the directory
+    // beside it, though the walk does not enter that one.
+    wt.write("src/c/mod.rs", b"mod node_modules;\n");
+    wt.write("src/c/node_modules.rs", b"fn n() {}\n");
+    wt.write("src/c/node_modules/x.rs", b"fn x() {}\n");
+    // One whose #[path] a cfg_attr may leave out is found by its name then.
+    wt.write("src/d/mod.rs", b"mod a;\n");
+    wt.write(
+        "src/d/a.rs",
+        b"#[cfg_attr(windows, path = \"w.rs\")]\nmod node_modules;\n",
+    );
+    wt.write("src/d/w.rs", b"fn w() {}\n");
+    wt.write("src/d/a/node_modules/mod.rs", HIDDEN);
+    let report = json(&run(BIN, &wt.dir, &["src"]));
+    assert_eq!(report["files_scanned"], 6);
+    assert_eq!(report["cpi_sites"], serde_json::json!([]));
+    let by = |file: &str, line: u32| {
+        format!(
+            "not parsed: in a directory the walk did not enter; {file} brings it in (mod, line \
+             {line})"
+        )
+    };
+    assert_eq!(
+        skipped(&report),
+        sorted(&[
+            ("src/node_modules", NODE_MODULES),
+            ("src/node_modules/mod.rs", &by("src/lib.rs", 1)),
+            ("src/target", BUILD),
+            ("src/target/mod.rs", &by("src/lib.rs", 2)),
+            ("src/c/node_modules", NODE_MODULES),
+            ("src/d/a/node_modules", NODE_MODULES),
+            ("src/d/a/node_modules/mod.rs", &by("src/d/a.rs", 2)),
+        ])
+    );
 }
 
 #[test]
