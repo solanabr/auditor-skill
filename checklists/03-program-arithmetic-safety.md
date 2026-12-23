@@ -38,7 +38,7 @@ Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{seve
 - [ ] **AR-020**: For withdrawal proportion `fraction = investor_shares / total_shares` — guard for `total_shares == 0`
 - [ ] **AR-021**: Division that can truncate to 0 when it shouldn't — is there a minimum output requirement?
 - [ ] **AR-022**: Integer division rounding direction — verify it rounds in favor of the protocol (not the user) for share minting
-- [ ] **AR-023**: Integer division rounding direction — verify it rounds in favor of the user (not the protocol) for share redemption
+- [ ] **AR-023**: Integer division rounding direction — verify it favors the protocol (not the user) for share redemption: payout down, shares burned up
 - [ ] **AR-024**: Dust amount attacks: can an attacker exploit rounding by making many small deposits/withdrawals to accumulate rounding errors?
 - [ ] **AR-025**: First depositor attack: if total_shares == 0, can first depositor manipulate initial share price?
 
