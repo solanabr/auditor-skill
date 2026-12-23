@@ -19,7 +19,8 @@ PF="$ROOT/scripts/preflight.sh"
 CASES="$ROOT/scripts/tests/fixtures/preflight/cases.txt"
 T=$(mktemp -d "${TMPDIR:-/tmp}/preflight-test.XXXXXX") || exit 1
 T=$(cd -P "$T" && pwd -P) || exit 1
-trap 'kill -KILL "$(cat "$T/endless.pid" 2>/dev/null)" 2>/dev/null; chmod -R u+rwx "$T" 2>/dev/null; rm -rf "$T"' EXIT
+unmount() { local m; [ -s "$T/mounts" ] || return 0; while IFS= read -r m; do umount "$m" 2>/dev/null || sudo -n umount "$m" 2>/dev/null; done < "$T/mounts"; }
+trap 'kill -KILL "$(cat "$T/endless.pid" 2>/dev/null)" 2>/dev/null; unmount; chmod -R u+rwx "$T" 2>/dev/null; rm -rf "$T"' EXIT
 
 export HOME="$T/home" GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0
 unset CLAUDE_CONFIG_DIR AUDITOR_PREFLIGHT_MAX_ENTRIES AUDITOR_STRICT AUDITOR_PREFLIGHT_ALLOW
@@ -303,6 +304,96 @@ while IFS= read -r line; do
 done < "$CASES"
 check "the case file has cases ($ncase)" test "$ncase" -gt 120
 check "... and guard cases, run in the refuse variant ($nguard)" test "$nguard" -ge 15
+
+# =================================================================================================
+# A character device at a config name (#93). Claude Code's Linux sandbox bind-mounts /dev/null, a character device, at the
+# protected names that are absent from the working folder (.mcp.json, .claude/settings.json, .claude/settings.local.json,
+# .claude/scheduled_tasks.json). git cannot store a character device, so one at such a name is not the repository's config
+# and is skipped, in both modes. A regular file at the same name is still config, and so is a link, whatever it leads to.
+# Two ways to put one there, each run through the same cases: mknod, a device node of its own, and a bind mount of
+# /dev/null over a file, as the sandbox does it (find reads such an entry's type from the directory, and there it is
+# still a regular file). Both need root, as this user or through sudo without a password; a way that is not there is
+# skipped, and with REQUIRE_TOOLCHAIN=1 (CI) having neither is a failure. The bind mount is Linux's.
+# =================================================================================================
+node_dev() { # node_dev <path>: a device node (/dev/null's numbers on Linux), the directories above it made too
+  mkdir -p "$(dirname "$1")" || return 1
+  mknod "$1" c 1 3 2>/dev/null || sudo -n mknod "$1" c 1 3 2>/dev/null
+  [ -c "$1" ]
+}
+bind_dev() { # bind_dev <path>: /dev/null mounted over a new file there; the mount is ended when the suite is
+  mkdir -p "$(dirname "$1")" && : > "$1" || return 1
+  if mount --bind /dev/null "$1" 2>/dev/null || sudo -n mount --bind /dev/null "$1" 2>/dev/null; then
+    printf '%s\n' "$1" >> "$T/mounts"
+    [ -c "$1" ]
+  else
+    rm -f "$1"
+    return 1
+  fi
+}
+# chardev_cases <maker> <what it makes>: the cases below, with <maker> <path> putting the character device there
+chardev_cases() {
+  local mk=$1 what=$2 n D P CDN='.mcp.json .claude/settings.json .claude/settings.local.json .claude/scheduled_tasks.json'
+  for n in $CDN; do
+    D=$(newdir) && "$mk" "$D/$n" || { ko "$what cannot be made at $n"; continue; }
+    run "$D" AUDITOR_STRICT=1
+    check "strict: $what at $n is not config" just_ok
+    run "$D"
+    check "default: ... nor in default mode, with no note" just_ok
+    D=$(newdir) && build "$D" "l:$n=/dev/null" || { ko "the link at $n cannot be made"; continue; }
+    both "... while a link there to /dev/null is refused as before, since a link is no character device" "$D" ships "$n" "$(n_ships "$n")"
+  done
+  D=$(newdir) && build "$D" f:.mcp.json && both "... and a regular file at .mcp.json" "$D" ships .mcp.json "$(n_ships .mcp.json)"
+  D=$(newdir) && build "$D" f:.claude/scheduled_tasks.json &&
+    both "... and at .claude/scheduled_tasks.json" "$D" ships .claude/scheduled_tasks.json "$(n_ships .claude/scheduled_tasks.json)"
+  D=$(newdir) && build "$D" j:.claude/settings.json='{"hooks":{}}' &&
+    both "... and a .claude/settings.json that sets hooks" "$D" ships .claude/settings.json "$(n_ships .claude/settings.json)"
+  D=$(newdir) && build "$D" j:.claude/settings.local.json='{"hooks":{}}'
+  run "$D" AUDITOR_STRICT=1
+  check "strict: ... and a .claude/settings.local.json that sets hooks, outside a repository" ships .claude/settings.local.json
+  D=$(newdir)
+  for n in $CDN; do "$mk" "$D/$n"; done
+  run "$D" AUDITOR_STRICT=1
+  check "strict: all four, as the sandbox leaves them, pass" just_ok
+  run "$D"
+  check "default: ... and in default mode" just_ok
+  D=$(newdir)
+  "$mk" "$D/.MCP.json" && "$mk" "$D/.CLAUDE/Settings.Local.JSON" && "$mk" "$D/.Claude/SCHEDULED_tasks.json" &&
+    "$mk" "$D/pkg/.claude/settings.json" && "$mk" "$D/pkg/.mcp.json"
+  run "$D" AUDITOR_STRICT=1
+  check "strict: in any letter case, and below the top of the working directory" just_ok
+  run "$D"
+  check "default: ... and in default mode" just_ok
+  D=$(newdir)
+  "$mk" "$D/.mcp.json" && "$mk" "$D/.claude/settings.json" && build "$D" d:.claude/skills
+  both "... and beside real config, which is still refused" "$D" ships .claude/skills "$(n_ships .claude/skills)"
+  P=$(newdir)
+  git init -q "$P" && mkdir "$P/sub" && "$mk" "$P/.mcp.json" && "$mk" "$P/.claude/settings.json" && "$mk" "$P/.claude/scheduled_tasks.json"
+  run "$P/sub" AUDITOR_STRICT=1
+  check "strict: in a parent up to the repository root they are not config either" just_ok
+  run "$P/sub"
+  check "default: ... and in default mode" just_ok
+  P=$(newdir)
+  git init -q "$P" && mkdir "$P/sub" && "$mk" "$P/.claude/settings.json" && build "$P" f:.mcp.json
+  both "... while a regular file in a parent is refused as before" "$P/sub" above ../.mcp.json "$(n_above ../.mcp.json)"
+}
+made=0
+if node_dev "$(newdir)/probe"; then
+  made=1
+  chardev_cases node_dev "a device node"
+fi
+if bind_dev "$(newdir)/probe"; then
+  made=1
+  chardev_cases bind_dev "a bind-mounted /dev/null"
+else
+  skp "no bind mount of /dev/null here (mount --bind needs root, as this user or through sudo -n, and Linux); the sandbox's way is not checked"
+fi
+if [ "$made" = 0 ]; then
+  if [ "${REQUIRE_TOOLCHAIN:-}" = 1 ]; then
+    ko "REQUIRE_TOOLCHAIN=1, but no character device can be made (mknod or mount --bind, as this user or through sudo -n): the character-device cases cannot run"
+  else
+    skp "no character device can be made here (mknod needs root: run as root or with passwordless sudo); the character-device cases are not checked"
+  fi
+fi
 
 # =================================================================================================
 # Notes: CLAUDE.md, CLAUDE.local.md, AGENTS.md and .claude/rules, sorted, at most 20, then a count; and the order of

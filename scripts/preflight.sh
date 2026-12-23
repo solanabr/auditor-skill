@@ -33,7 +33,7 @@
 #       repository holds the working directory (outside one, it is the user's own in default mode only). Claude Code
 #       writes that file itself, for "Yes, and don't ask again" and for /sandbox. Such a file that sets hooks or env
 #       gets a note, in both modes;
-#     - a .mcp.json, of any type;
+#     - a .mcp.json, of any type but a character device (below);
 #   - in each parent of the working directory up to the repository root, the same entries in that parent's own .claude
 #     and .mcp.json. The root is the highest of these that holds the working directory: the top level of the git
 #     repository that holds it, the directory holding its git directory (however a .git file spells it), and the
@@ -41,6 +41,9 @@
 #     can set a lower top level). Outside a repository it is the highest directory holding a .git, which git cannot use,
 #     and where there is none, no parent is read. The user's own ~/.claude (or $CLAUDE_CONFIG_DIR) is user configuration
 #     and is skipped there.
+# A character device at .mcp.json, .claude/settings.json, .claude/settings.local.json or .claude/scheduled_tasks.json is
+# not config (#93): git cannot store one, and Claude Code's Linux sandbox bind-mounts /dev/null at those names when the folder
+# has none of its own. It is skipped; a link at such a name is still a link, whatever it leads to (devnull() below).
 # A strict refusal names the first such path in byte order, parents first; default mode notes the first 20 of them in
 # byte order, then a count. Below the top of the working directory, a note says how Claude Code loads the path: a
 # .claude/skills may load once the session reads a file in the folder holding that .claude, unless git ignores it; a
@@ -357,10 +360,24 @@ settings() {
   hit "$shown" "$p"
 }
 
+# devnull <absolute path>: status 0 for a character device at .mcp.json, scheduled_tasks.json, settings.json or
+# settings.local.json, which is no config of the repository (#93): git cannot store a character device, and Claude Code's
+# Linux sandbox bind-mounts /dev/null at those names when the folder has none of its own. It asks stat, not find: find
+# reads the type from the directory entry when it does not stat, and over a bind-mounted file that entry still says
+# "regular file". A link is still a link, whatever it leads to. Every scan reports its matches through settle().
+devnull() {
+  case "${1##*/}" in
+    .[mM][cC][pP].[jJ][sS][oO][nN]|[sS][cC][hH][eE][dD][uU][lL][eE][dD]_[tT][aA][sS][kK][sS].[jJ][sS][oO][nN]|[sS][eE][tT][tT][iI][nN][gG][sS].[jJ][sS][oO][nN]|[sS][eE][tT][tT][iI][nN][gG][sS].[lL][oO][cC][aA][lL].[jJ][sS][oO][nN]) ;;
+    *) return 1 ;;
+  esac
+  [ ! -L "$1" ] && [ -c "$1" ]
+}
+
 # settle <shown path> <absolute path>: a match, by its name in any letter case: a note, a settings file (settings()), a
 # hit, and for a .claude/skills, commands or agents directory in default mode, the guard's look at what it holds.
 settle() {
   local more=''
+  ! devnull "$2" || return 0
   case "${2##*/}" in
     [cC][lL][aA][uU][dD][eE].[mM][dD]|[cC][lL][aA][uU][dD][eE].[lL][oO][cC][aA][lL].[mM][dD]|[aA][gG][eE][nN][tT][sS].[mM][dD]|[rR][uU][lL][eE][sS])
       [ "$CTX" != m ] || return 0
