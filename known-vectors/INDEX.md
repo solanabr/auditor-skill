@@ -63,7 +63,7 @@ Every row carries a **Load when (markers)** cell: the grep/prescan markers that 
 | 36 | [SSRF (Server-Side Request Forgery)](036-ssrf-server-side-request-forgery.md) | 8 | `fetch(` · `axios` · `request(` · user-supplied URL · `http.get` |
 | 37 | [CORS Misconfiguration](037-cors-misconfiguration.md) | 7 | `cors` · `Access-Control-Allow-Origin` · `origin:` |
 | 38 | [IDOR (Insecure Direct Object Reference)](038-idor-insecure-direct-object-reference.md) | 7 | `req.params` · `findById` · `:id` route · ownership check |
-| 39 | [Rate Limiting Bypass](039-rate-limiting-bypass.md) | 6 | always (backend) |
+| 39 | [Rate Limiting Bypass](039-rate-limiting-bypass.md) | 7 | always (backend) |
 | 40 | [Command Injection](040-command-injection.md) | 9 | `exec(` · `spawn(` · `child_process` · `os.system` · `eval(` |
 | 41 | [Path Traversal / LFI](041-path-traversal-lfi.md) | 8 | `readFile` · `path.join` · `fs.` · `../` · `sendFile` |
 | 42 | [XML External Entity (XXE)](042-xml-external-entity-xxe.md) | 7 | `xml` · `libxml` · `SAXParser` · `DOCTYPE` · `parseString` |
@@ -79,7 +79,7 @@ Every row carries a **Load when (markers)** cell: the grep/prescan markers that 
 | 52 | [Unbounded Request Body DoS](052-unbounded-request-body-dos.md) | 6 | `body-parser` · `express.json` · `limit` · `multer` · upload |
 | 53 | [Missing Wallet Signature Verification](053-missing-wallet-signature-verification.md) | 9 | `signMessage` · `nacl` · `verify` · `PublicKey` · wallet auth |
 | 54 | [Default Credentials in Production](054-default-credentials-in-production.md) | 8 | always (backend) |
-| 55 | [Exposed Debug/Admin Endpoints](055-exposed-debug-admin-endpoints.md) | 7 | always (backend) |
+| 55 | [Exposed Debug/Admin Endpoints](055-exposed-debug-admin-endpoints.md) | 8 | always (backend) |
 
 ### Frontend / Client-Side (56-75)
 
@@ -133,7 +133,7 @@ Every row carries a **Load when (markers)** cell: the grep/prescan markers that 
 | 96 | [Missing Security Headers](096-missing-security-headers.md) | 5 | `helmet` · `setHeader` · `X-Frame-Options` · CSP |
 | 97 | [Stale / Leaked Development Credentials](097-stale-leaked-development-credentials.md) | 8 | always (devops) |
 | 98 | [Broken Access Control on API Endpoints](098-broken-access-control-on-api-endpoints.md) | 8 | always (devops) |
-| 99 | [Insecure WebSocket Connections](099-insecure-websocket-connections.md) | 6 | `websocket` · `ws://` · `socket.io` · `wss` |
+| 99 | [Insecure WebSocket Connections](099-insecure-websocket-connections.md) | 7 | `websocket` · `ws://` · `socket.io` · `wss` |
 | 100 | [Insufficient Backup / Disaster Recovery](100-insufficient-backup-disaster-recovery.md) | 7 | always (devops) |
 
 ### On-Chain — Modern Surface (101-109)

@@ -1,12 +1,12 @@
 ---
 id: 39
 title: "Rate Limiting Bypass"
-severity: 6
+severity: 7
 category: backend
 ---
 
 ### 39 — Rate Limiting Bypass
-**Severity: 6** | **Real: Credential stuffing, brute force, scraping**
+**Severity: 7** | **Real: Credential stuffing, brute force, scraping**
 
 No rate limit, or bypassable via X-Forwarded-For spoofing — brute force passwords/OTPs or spam endpoints.
 
