@@ -127,6 +127,7 @@ The report MUST include computed metrics at the end of the Item Results section.
 | Threat-model bootstrap evidence | `audit_{N}/bootstrap/` (working material, OUTPUT-RULES.md Rule 11d) |
 | Remediation roadmap | `audit_{N}/roadmap.md` |
 | Per-instruction worksheets | `audit_{N}/worksheets/{instruction_name}.md` |
+| A reviewer agent's own verdicts, when it keeps them | `audit_{N}/findings/{agent}.md` |
 | Incident run | `incident_{N}/INCIDENTS.json` · `INCIDENT_REPORT.md` · `RESPONSE-INC-{N}.{k}.md` |
 | Incident PoC / patch | `incident_{N}/poc/INC-{N}.{k}/` · `incident_{N}/patches/INC-{N}.{k}.patch` |
 | Checkpoint (session) | session memory: `audit-checkpoint.md` |

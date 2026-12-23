@@ -84,7 +84,7 @@ The fan-out is partitioned by domain: each reviewer owns a distinct surface, so 
 ### audit-reporter
 **Role:** deterministic report assembly — no code re-analysis, which keeps report generation cheap.
 **Produces:** the executive summary (plain-language safe-to-deploy verdict for the internal template), the Scope Coverage table (per checklist/vector group: items evaluated/total, or out-of-scope reason), the Phase 4.5 maturity scorecard (9 categories, 0-4), and the remediation roadmap (CRITICAL→INFO), assembled per `templates/report-template.md`. Flags any in-scope item without a verdict as `[INCOMPLETE — in-scope item without verdict]`.
-It assembles; it does not re-judge — de-dup and severity classification only.
+It assembles; it does not re-judge — de-dup and severity classification only. It returns the report as text and the command writes the file, because Claude Code refuses a subagent's write of a file named `REPORT.md`.
 
 ### poc-engineer
 **Role:** turn a *confirmed* finding into an executable exploit — the runnable Rule 5b PoC. Never invents a finding; demonstrates one that already cleared the gate.
