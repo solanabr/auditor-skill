@@ -110,7 +110,7 @@ The single most-exploited surface in Solana lending. Every price read must enfor
 4. **Confidence** — Pyth `conf/price` (or Switchboard variance) below a configured bps cap.
 5. **Manipulation resistance** — thin-liquidity assets priced via TWAP/EMA/median-of-N. **Nirvana
    lost $3.5M** using spot price for redemption with a flash loan available that exceeded on-chain
-   depth. For collateral use `max(spot, TWAP)`, for debt use `min(spot, TWAP)` — always the
+   depth. For collateral use `min(spot, TWAP)`, for debt use `max(spot, TWAP)` — always the
    protocol-conservative side.
 6. **Asset-specific clamp** — stablecoins clamp to `min(feed_price, ~1.05)` or use a stablecoin-aware
    feed. **Solend's USDH incident** marked USDH at ~$15 in the health calc; a clamp would have
@@ -118,14 +118,15 @@ The single most-exploited surface in Solana lending. Every price read must enfor
 
 **Auditor check**
 - ✅ PASS: a single `read_validated_price` gate enforces identity + owner + staleness + confidence
-  before returning a price; thin assets carry a TWAP/median; collateral uses `max(spot,TWAP)`, debt
-  uses `min(spot,TWAP)`; stablecoins are clamped; no code path reads a raw price field directly.
+  before returning a price; thin assets carry a TWAP/median; collateral uses `min(spot,TWAP)`, debt
+  uses `max(spot,TWAP)`; stablecoins are clamped; no code path reads a raw price field directly.
 - ❌ FAIL: a user-supplied oracle account with no `require_keys_eq!`; a price read that skips
-  staleness or confidence; spot price used for a thin asset while a flash loan is composable; a
-  stablecoin priced off a raw feed with no clamp.
+  staleness or confidence; collateral valued at the higher of spot and TWAP, or debt at the lower;
+  spot price used for a thin asset while a flash loan is composable; a stablecoin priced off a
+  raw feed with no clamp.
 - Beyond `ECON-057`–`ECON-062` (oracle basics): lending requires **identity pinning** and the
-  **conservative-side (max-collateral / min-debt)** selection, plus stablecoin clamps — the generic
-  checks stop at staleness/confidence.
+  **conservative-side (lower price for collateral / higher for debt)** selection, plus stablecoin
+  clamps — the generic checks stop at staleness/confidence.
 
 ```
 grep -rn -E "publish_slot|prev_slot|conf|confidence|twap|ema|price" programs/
@@ -346,7 +347,7 @@ grep -rn -E "paused|pause|emergency|set_upgrade_authority|upgrade_authority" pro
 
 - [ ] `refresh_reserve` + `refresh_obligation` run in-tx before **every** health-affecting op; index monotonic per slot (§1)
 - [ ] Exchange-rate rounding favours protocol on both mint and redeem; round-trip returns ≤ deposit; debt never negative (§2)
-- [ ] Oracle gate enforces identity-pin + owner + staleness + confidence; thin assets use TWAP; `max(spot,TWAP)` collateral / `min` debt; stablecoin clamp (§3)
+- [ ] Oracle gate enforces identity-pin + owner + staleness + confidence; thin assets use TWAP; `min(spot,TWAP)` collateral / `max` debt; stablecoin clamp (§3)
 - [ ] Health holds continuously incl. mid-CPI (`.reload()`) and at oracle bounds; closed slots skipped not `break`ed (§4)
 - [ ] Liquidation: in-tx refresh+re-read; partial-reentry health re-check; bounded bonus rounding; permissionless & hook-DoS-proof; self==external (§5)
 - [ ] Flash loan: balance invariant checked after **all** callbacks; reentrancy guard; hook mints excluded; side-path state re-checked (§6)
