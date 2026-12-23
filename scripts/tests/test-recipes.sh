@@ -1042,6 +1042,9 @@ mkdir -p "$LOC/src" "$LOC/web" "$LOC/node_modules/x" && printf 'loop {\n    clie
   && printf 'const signed = await wallet.signTransaction(tx);\n' > "$LOC/web/sign.ts" \
   && printf 'await sendAndConfirmTransaction(connection, tx, [payer]);\n' > "$LOC/web/send.jsx" \
   && printf 'await provider.signAndSendTransaction(tx);\nawait wallet.sendTransaction(tx, connection);\nvtx.sign([payer]);\n' > "$LOC/web/agent.cjs" \
+  && printf 'const tools = await client.listTools();\n' > "$LOC/web/mcp.cjs" && cp "$LOC/web/mcp.cjs" "$LOC/web/mcp.jsx" \
+  && printf 'await store.upsert(record);\n' > "$LOC/web/memory.cjs" && cp "$LOC/web/memory.cjs" "$LOC/web/memory.jsx" \
+  && printf 'el.innerHTML = out;\n' > "$LOC/web/view.cjs" \
   && printf 'let tx = Transaction::new_signed_with_payer(&[ix], Some(&payer.pubkey()), &[&payer], blockhash);\n' > "$LOC/src/sign.rs" \
   && printf 'listTools(); upsert(); dangerouslySetInnerHTML; signTransaction(tx); sendAndConfirmTransaction(c, tx, [p])\n' > "$LOC/node_modules/x/index.ts" \
   || ko "could not build the locator fixture"
@@ -1050,8 +1053,10 @@ for citem in "09-backend-security BE-133" "11-supply-chain SC-063" "11-supply-ch
           "19-ai-agent-security AI-036 web/sign.ts:1:" "19-ai-agent-security AI-036 web/send.jsx:1:" \
           "19-ai-agent-security AI-036 web/agent.cjs:1:" "19-ai-agent-security AI-036 web/agent.cjs:2:" \
           "19-ai-agent-security AI-036 web/agent.cjs:3:" "19-ai-agent-security AI-036 src/sign.rs:1:" \
-          "19-ai-agent-security AI-037 web/mcp.ts:1:" \
-          "19-ai-agent-security AI-038 web/memory.py:1:" "19-ai-agent-security AI-039 web/view.jsx:1:"; do
+          "19-ai-agent-security AI-037 web/mcp.ts:1:" "19-ai-agent-security AI-037 web/mcp.cjs:1:" \
+          "19-ai-agent-security AI-037 web/mcp.jsx:1:" "19-ai-agent-security AI-038 web/memory.py:1:" \
+          "19-ai-agent-security AI-038 web/memory.cjs:1:" "19-ai-agent-security AI-038 web/memory.jsx:1:" \
+          "19-ai-agent-security AI-039 web/view.jsx:1:" "19-ai-agent-security AI-039 web/view.cjs:1:"; do
   read -r ckl cid cwant <<< "$citem"
   cline=$(awk -v id="- [ ] **$cid**:" 'index($0, id) == 1' "$ROOT/checklists/$ckl.md")
   case "$cline" in *"(PASS: "*"; FAIL: "*) ok "$cid gives a PASS and a FAIL clause";; *) ko "$cid gives no PASS and FAIL clause";; esac

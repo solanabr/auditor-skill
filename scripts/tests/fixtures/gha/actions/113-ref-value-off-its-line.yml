@@ -1,0 +1,44 @@
+# Fixture: a composite action whose checkouts name the PR head and the fork with no expression right after the key:
+# the value starts on the next line, follows an anchor or a tag, is an alias, or is a block scalar; R7 lists each
+# key's line. It is an action because audit-scan expands no alias, so it would not read a workflow like it whole.
+name: f113-ref-value-off-its-line
+description: Check out the pull request head and build it
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        ref:
+          ${{ github.event.pull_request.head.sha }}
+        repository:
+          ${{ github.event.pull_request.head.repo.full_name }}
+    - uses: actions/checkout@v4
+      with:
+        ref: &head ${{ github.event.pull_request.head.sha }}
+        repository: &fork ${{ github.event.pull_request.head.repo.full_name }}
+    - uses: actions/checkout@v4
+      with:
+        ref: !!str ${{ github.event.pull_request.head.sha }}
+        repository: !!str ${{ github.event.pull_request.head.repo.full_name }}
+    - uses: actions/checkout@v4
+      with:
+        ref: *head
+        repository: *fork
+    - uses: actions/checkout@v4
+      with: { repository: *fork, "ref": *head }
+    - uses: actions/checkout@v4
+      with:
+        ref: # the commit under review
+          ${{ github.event.pull_request.head.sha }}
+        repository: >-
+          ${{ github.event.pull_request.head.repo.full_name }}
+    - uses: actions/checkout@v4
+      with:
+        ref: main
+        repository: example/app
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        repository: ${{ github.repository }}
+    - run: make
+      shell: bash

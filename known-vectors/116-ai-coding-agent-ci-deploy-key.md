@@ -17,6 +17,8 @@ This vector fuses two conditions that must BOTH be false: (a) the agent can reac
 
 #### Verification Procedure
 
+First run `"<auditor-skill root>/scripts/git-ro.sh" ls-files -c -i --exclude-standard -- .github/`. It lists the tracked workflows and actions that an ignore rule hides from Claude Code's grep, and so from every step below: read each one whole. When it refuses, fails or notes that it read nothing, say so in Coverage & Limitations (`discovery/grep-commands.md`, the listing before R1).
+
 **Step 1: Inventory workflows and locate AI agent steps**
 ```
 ls -la .github/workflows/ 2>/dev/null

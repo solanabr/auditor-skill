@@ -29,6 +29,8 @@ A near-miss shows how ordinary the shape is. In October 2026, solanabr/ai-kit fo
 
 Read-only: never comment, review, label or open issues on the target to test a gate (`references/vuln-classes/github-actions.md` §0).
 
+First run `"<auditor-skill root>/scripts/git-ro.sh" ls-files -c -i --exclude-standard -- .github/`. It lists the tracked workflows and actions that an ignore rule hides from Claude Code's grep, and so from every step below: read each one whole. When it refuses, fails or notes that it read nothing, say so in Coverage & Limitations (`discovery/grep-commands.md`, the listing before R1).
+
 **Step 1: Inventory externally triggerable comment, review, issue, discussion and wiki workflows**
 ```
 grep -rlE --include='*.yml' --include='*.yaml' -e '^[ 	]*-?[ 	]*(issue_comment|pull_request_review_comment|pull_request_review|discussion_comment|discussion|issues|gollum)[ 	]*(:[ 	]*([{[&*~]|null|(#.*)?.?$)|[],]|(#.*)?.?$)' -e "^.{0,3}[\"']?on[\"']?[ 	]*:.*(issue_comment|pull_request_review|discussion|issues|gollum)" -e "^[ 	]*-?[ 	]*[\"'](issue_comment|pull_request_review_comment|pull_request_review|discussion_comment|discussion|issues|gollum)[\"']" .github/
