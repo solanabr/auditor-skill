@@ -65,7 +65,8 @@ for t in bash sh env git find wc cat sed mktemp rm mv cp date tr awk sort grep l
 done
 # The stand-ins read what each scenario sets from files in $T, since the render runs with none of the
 # caller's environment: $FAKE_LOG, the log; $T/fake.fail, present to make a render fail; $T/fake.touch,
-# the name of a file the engine stand-in writes to. Each records the caller's RPC_URL as it sees it.
+# the name of a file the engine stand-in writes to. Each records the caller's RPC_URL, and CALLER_MARK, a
+# variable report-to-pdf.sh does not name, as it sees them.
 # The pandoc stand-in: --version prints $FAKE_PANDOC_VERSION (default 3.1.9), which report-to-pdf.sh
 # reads before the render; a render records its arguments, its working directory and the TeX settings of
 # its environment in $FAKE_LOG, then writes a PDF to its -o file unless $T/fake.fail is there.
@@ -76,7 +77,7 @@ if [ "$1" = --version ]; then printf 'pandoc %s\nFeatures: +server +lua\n' "${FA
   printf 'pwd %s\n' "$(pwd -P)"
   printf 'env openin_any=%s openout_any=%s shell_escape=%s TEXMFOUTPUT=%s TMPDIR=%s\n' \
     "${openin_any-unset}" "${openout_any-unset}" "${shell_escape-unset}" "${TEXMFOUTPUT-unset}" "${TMPDIR-unset}"
-  printf 'caller pandoc RPC_URL=%s HOME=%s\n' "${RPC_URL-unset}" "${HOME-unset}"
+  printf 'caller pandoc RPC_URL=%s CALLER_MARK=%s HOME=%s\n' "${RPC_URL-unset}" "${CALLER_MARK-unset}" "${HOME-unset}"
   [ -f report.md ] && printf 'input %s\n' "$(cat report.md)"; } >> "$FAKE/fake.log"
 out=""; prev=""
 for a in "$@"; do [ "$prev" = -o ] && out=$a; prev=$a; done
@@ -89,7 +90,7 @@ EOF
 { printf "#!/bin/sh\nFAKE='%s'\n" "$T"; cat <<'EOF'; } > "$T/engine"
 { printf '%s' "${0##*/}"; for a in "$@"; do printf ' [%s]' "$a"; done; printf '\n'
   printf 'env openin_any=%s openout_any=%s shell_escape=%s\n' "${openin_any-unset}" "${openout_any-unset}" "${shell_escape-unset}"
-  printf 'caller engine RPC_URL=%s\n' "${RPC_URL-unset}"; } >> "$FAKE/fake.log"
+  printf 'caller engine RPC_URL=%s CALLER_MARK=%s\n' "${RPC_URL-unset}" "${CALLER_MARK-unset}"; } >> "$FAKE/fake.log"
 [ ! -s "$FAKE/fake.touch" ] || : > "$(cat "$FAKE/fake.touch")"
 outdir=.; last=""
 while [ $# -gt 0 ]; do
@@ -111,12 +112,13 @@ R=$(cd "$W" && "$RUNDIR" new audit) || { ko "rundir.sh new audit failed"; exit 1
 I=$(cd "$W" && "$RUNDIR" new incident) || { ko "rundir.sh new incident failed"; exit 1; }
 printf '# Audit report\n\nFindings.\n' > "$W/$R/REPORT.md"
 # run <PATH> <args...>: report-to-pdf.sh run directly from $W, by a caller whose environment holds a
-# TEXMFOUTPUT and an RPC_URL with a key; output in $T/out, $T/err and $RC.
+# TEXMFOUTPUT, an RPC_URL with a key and a CALLER_MARK, which only an environment made from nothing leaves
+# out (an env -u of the names above it would pass it on); output in $T/out, $T/err and $RC.
 CALLER_RPC=https://callerkey42.rpc.example.invalid/v2/CALLERKEY42
 run() {
   local p=$1
   shift
-  (cd "$W" && PATH=$p TEXMFOUTPUT=/tmp/caller-texmfoutput RPC_URL=$CALLER_RPC "$PDF" "$@") >"$T/out" 2>"$T/err" </dev/null
+  (cd "$W" && PATH=$p TEXMFOUTPUT=/tmp/caller-texmfoutput RPC_URL=$CALLER_RPC CALLER_MARK=caller-mark "$PDF" "$@") >"$T/out" 2>"$T/err" </dev/null
   RC=$?
 }
 refused() { [ "$RC" = 2 ] && [ "$(cat "$T/err")" = "report-to-pdf: refused: $1" ] && [ ! -s "$T/out" ]; }
@@ -234,8 +236,8 @@ check "render: the call is pandoc --sandbox with raw TeX, raw attributes and YAM
 check "render: pandoc reads a copy of the report, in scratch" has "$FAKE_LOG" "input # Audit report"
 check "render: the engine's settings are paranoid, the caller's TEXMFOUTPUT dropped, TMPDIR the scratch directory" \
   has "$FAKE_LOG" "env openin_any=p openout_any=p shell_escape=f TEXMFOUTPUT=unset TMPDIR=$SCRATCH"
-check "render: pandoc sees none of the caller's environment but PATH and HOME, so not its RPC_URL" \
-  sh -c "grep -qxF 'caller pandoc RPC_URL=unset HOME=$HOME' '$FAKE_LOG' && ! grep -q CALLERKEY42 '$FAKE_LOG'"
+check "render: pandoc sees none of the caller's environment but PATH and HOME, so not its RPC_URL or CALLER_MARK" \
+  sh -c "grep -qxF 'caller pandoc RPC_URL=unset CALLER_MARK=unset HOME=$HOME' '$FAKE_LOG' && ! grep -q CALLERKEY42 '$FAKE_LOG'"
 check "render: the filter ships beside the script" test -s "$FILTER"
 run "$FAKE_PATH" "$R/REPORT.md"
 check "render again: the PDF of the run before, a regular file with one link, is replaced" \
@@ -396,8 +398,8 @@ EOF
   check "real pandoc: the report renders (exit 0) with the engine stand-in" sh -c "[ $RC = 0 ] && grep -q '^%PDF-1.4 engine stand-in' '$W/$R/REPORT.pdf'"
   check "real pandoc: the engine got -no-shell-escape" sh -c "grep '^xelatex ' '$FAKE_LOG' | grep -qF '[-no-shell-escape]'"
   check "real pandoc: ... and the paranoid settings" has "$FAKE_LOG" "env openin_any=p openout_any=p shell_escape=f"
-  check "real pandoc: ... and none of the caller's RPC_URL" \
-    sh -c "grep -qxF 'caller engine RPC_URL=unset' '$FAKE_LOG' && ! grep -q CALLERKEY42 '$FAKE_LOG'"
+  check "real pandoc: ... and none of the caller's RPC_URL or CALLER_MARK" \
+    sh -c "grep -qxF 'caller engine RPC_URL=unset CALLER_MARK=unset' '$FAKE_LOG' && ! grep -q CALLERKEY42 '$FAKE_LOG'"
   check "real pandoc: the .tex the engine got has no image, raw TeX or math from the report" \
     sh -c "[ -s '$FAKE_TEX' ] && ! grep -qF -e '\\includegraphics' -e '\\write18' -e '\\special{' -e '\\input{/etc' '$FAKE_TEX'"
   # What the run left outside its scratch directory, which it removes: the PDF beside the report, and

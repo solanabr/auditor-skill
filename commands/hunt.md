@@ -38,10 +38,10 @@ pauses, freezes, or contacts anyone.
 working tree, parses the arguments, mints the run directory, snapshots the
 programs, gets the human's yes and runs the collector with exactly the approved
 values, asks the questions, and presents the results. It hands all reading and
-analysis of the incident corpus to the `auditor:incident-responder` agent, one phase at a
-time, through the `auditor:dnr-analyze` skill (the Skill tool), which runs the
-agent as a fork. The agent's tool list has no MCP tools, so it cannot call a
-signing or transfer tool.
+analysis of the incident corpus to the `auditor:incident-responder` agent, one
+phase at a time, through the `auditor:dnr-analyze` skill (the Skill tool), which
+runs the agent as a fork. The agent's tool list has no MCP tools, so it cannot
+call a signing or transfer tool.
 This command runs in your session, where every connected MCP server stays
 callable; it calls no MCP tool. Before a live incident, disconnect or deny
 write-capable MCP servers (for example, tools that transfer or stake). The command
@@ -310,26 +310,26 @@ Code asks about a shell read outside the working directory.
    gave it, with `--run incident_<n>`, and name the file it wrote in the next brief.
 
 5. **Source confirmation (Phase 3).** For each suspect the agent returned, spawn
-   `auditor:context-builder` on the implicated handler in the source **deployed at the
-   incident slot** (`--repo`; compare the deploy slot from step 1 with the incident
-   slot). Read that revision without checking it out (Rule 11c), through the
-   bundled read-only git:
+   `auditor:context-builder` on the implicated handler in the source **deployed at
+   the incident slot** (`--repo`; compare the deploy slot from step 1 with the
+   incident slot). Read that revision without checking it out (Rule 11c), through
+   the bundled read-only git:
    `"${CLAUDE_PLUGIN_ROOT}/scripts/git-ro.sh" copy <repo> incident_<n>` makes a
    bare copy and prints its path (`incident_<n>/src.git`, then `src-2.git`, …), and
    `"${CLAUDE_PLUGIN_ROOT}/scripts/git-ro.sh" --git-dir incident_<n>/src.git show <rev>:<path>`
-   reads from it; hand `auditor:context-builder` the copy's path and that form. `<repo>` is
-   `--repo` as a path inside the working directory (`.` when you run in the
-   checkout); git-ro takes nothing outside it. For a `--repo` outside the working
-   directory, copy and read with raw git, which asks each time:
+   reads from it; hand `auditor:context-builder` the copy's path and that form.
+   `<repo>` is `--repo` as a path inside the working directory (`.` when you run in
+   the checkout); git-ro takes nothing outside it. For a `--repo` outside the
+   working directory, copy and read with raw git, which asks each time:
    `GIT_NO_LAZY_FETCH=1 git clone --no-local <checkout> <scratch copy>`, then
    `GIT_NO_LAZY_FETCH=1 git -C <scratch copy> --no-pager -c core.fsmonitor=false -c log.showSignature=false show --no-textconv --no-ext-diff <rev>:<path>`.
    Never `checkout`, `switch` or `worktree add` in `--repo`. Pin the flaw — or the
    guard that stopped it — to `file:function`. A guard that held turns the suspect
    into `attempted_not_vulnerable`, recorded with that location.
 
-6. **Reproduce (Phase 4).** For a source-confirmed flaw, spawn `auditor:poc-engineer` in
-   **incident mode**: reproduce on the program's **real bytes** (the step-1 dump, or
-   a hash-matched build) with
+6. **Reproduce (Phase 4).** For a source-confirmed flaw, spawn
+   `auditor:poc-engineer` in **incident mode**: reproduce on the program's
+   **real bytes** (the step-1 dump, or a hash-matched build) with
    `run.sh --vulnerable-so incident_<n>/bin/<program>.so` alone — no fix needs to
    exist yet — in an in-process SVM or a local surfnet, signing only with harness
    keys, and assert the effect seen on-chain with `assert_exploit_effect!`, not
@@ -367,8 +367,8 @@ Code asks about a shell read outside the working directory.
    directory (an `incident_<n>` as `rundir.sh` makes it, its `.gitignore` holding
    exactly `*`) records a `supply_chain_or_ci` incident or cannot be read; another
    `Incident*` folder, such as a client's in an archive, is passed over with a
-   note (Rule 11a). Hand `auditor:poc-engineer` the PoC build cache from the ledger header,
-   if any, and pass one it creates to the agent for that header.
+   note (Rule 11a). Hand `auditor:poc-engineer` the PoC build cache from the
+   ledger header, if any, and pass one it creates to the agent for that header.
    Before the Leg 3 line counts, check the crate's harness copy and its
    `non-registry code:` line as `/auditor:poc` step 6 does.
 

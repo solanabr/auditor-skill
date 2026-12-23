@@ -25,13 +25,16 @@
 #       in the rules, in rooted calls, and in code spans and code lines whose simple commands (each after a list
 #       operator, a pipe, or a ) that closes a subshell, a case pattern or a function's () too, and none in a
 #       comment, from a # that starts a word) run the bare name behind a shell prompt ($ or %), a reserved word
-#       that opens a command (if, then, elif, else, while, until, do, !) and a ( or { after it, assignments and
-#       wrappers (env, sudo, doas, nice, timeout, xargs, stdbuf, taskset, chroot and the like, named alone or by
-#       their path, with their short options, a value at the end of a cluster, their long options and the words
-#       they take), and pass arguments (a span naming only the tool, the tool and a subcommand, or audit-scan and
-#       its marker, is a mention, and so is a lookup or a listing, such as command -v or sudo -l), in the bodies
-#       and in the corpus C6 reads alike. A command inside $( ) or backticks, in a quoted bash -c string, or in
-#       the body of a function written as function <name> { ... }, with no (), is not read.
+#       that opens a command (if, then, elif, else, while, until, do, !) and a ( or { after it, the ( glued to it
+#       (if(...) too, assignments, redirections with their targets (2>/dev/null, > <file>) and wrappers (env,
+#       sudo, doas, nice, timeout, xargs, stdbuf, taskset, chroot and the like, named alone or by their path, with
+#       their short options, a value at the end of a cluster, their long options and the words they take), and
+#       pass arguments (a span naming only the tool, the tool and a subcommand, or audit-scan and its marker, is a
+#       mention, and so is a lookup or a listing, such as command -v or sudo -l), whether or not the span or line
+#       holds a ${ too, in the bodies and in the corpus C6 reads alike. A $( ), <( ), >( ) or $(( )) is a part of
+#       the word it stands in, so the ) that closes it ends no command. The first command inside one (inside
+#       double quotes, every command), a command inside backticks, in a quoted bash -c string, or in the body of a
+#       function written as function <name> { ... }, with no (), is not read.
 #   C4  Every command, and the root SKILL.md, runs preflight.sh as step 0: the first entry point its body names
 #       is "<root>/scripts/preflight.sh", with no arguments (the --strict form a user's --strict asks for comes
 #       after it), in a paragraph that starts "0. **Preflight" (in the root SKILL.md, "**Step 0 — Preflight") and
@@ -56,8 +59,9 @@
 #       that starts Bash( names a rule.
 #   C7  No file of the corpus, command, agent or skill runs an entry point by a path relative to the working
 #       directory (scripts/rundir.sh new, ./scripts/..., bash scripts/..., $ scripts/..., in any of the simple
-#       commands C3 reads, behind the reserved words and wrappers it reads past), where the tree under audit can
-#       put a file of its own; a span holding the path alone names the file.
+#       commands C3 reads, behind the reserved words, a ( glued to one, the redirections and the wrappers it
+#       reads past, a $( ) or <( ) ending none of them), where the tree under audit can put a file of its own; a
+#       span holding the path alone names the file.
 #   C8  Every command, skill and the root SKILL.md names each of the plugin's agents by its plugin-scoped name,
 #       auditor:<agent>, in every code span that names one: a project agent cannot hold a : in its name, so a
 #       bare name is one a repository's .claude/agents/<agent>.md answers to, ahead of the plugin's agent. An
@@ -147,7 +151,7 @@ ANY_ROOT = re.compile(r'("?)(<auditor-skill root>|\$\{CLAUDE_PLUGIN_ROOT\}|\$CLA
 SHELL_FENCES = ("", "bash", "sh", "shell", "zsh", "console")
 # What a call can have in front of it in its simple command: a shell prompt ($ or %), the OPENERS (a reserved
 # word that opens a command, as in `if audit-scan ...; then`, `do` or `!`, and a ( or { that opens a subshell or a
-# group), assignments, and any interpreter or wrapper, named alone or by its path, with its options
+# group), assignments, redirections, and any interpreter or wrapper, named alone or by its path, with its options
 # and the words it takes. Each wrapper gives the letters of its short options that take a value (sudo -u <user>,
 # and sudo -Eu <user> too), its long options that take the next word (sudo --user <user>), how many words it takes
 # before the command (timeout's duration, chroot's directory, taskset's mask), and the letters and the long
@@ -168,12 +172,67 @@ WRAPPERS = {
     "stdbuf": ("ioe", ("input", "output", "error"), 0, "", ()), "taskset": ("", (), 1, "p", ("pid",)),
 }
 OPENERS = ("!", "if", "then", "elif", "else", "while", "until", "do", "(", "{")
+# A word of a command, a ( by itself, or a reserved word with a ( glued to it, as in `if(audit-scan ...)`.
+TOKEN = re.compile(r'(?:' + "|".join(re.escape(w) for w in OPENERS if w != "(") + r')(?=\()|\(|[^\s(]\S*')
+# A redirection's operator, with the descriptor in front of it; its target is the rest of the word, or the next one.
+REDIRECT = re.compile(r'(?:\d+|\{\w+\})?(?:<<<|<<-?|<>|<&|<|>>|>&|>)|&>>?')
+
+def closing(seg, i):
+    """Just past the ) that closes the ( at seg[i], quotes and the parentheses between them read; None without one."""
+    depth, q = 0, None
+    while i < len(seg):
+        c = seg[i]
+        if q:
+            if c == q:
+                q = None
+            elif c == "\\" and q == '"':
+                i += 1
+        elif c in "'\"":
+            q = c
+        elif c == "\\":
+            i += 1
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return None
+
+def masked(seg):
+    """(seg, as long as before, with each closed $( ), <( ), >( ) and $(( )) written as _s, so that it reads as a
+    part of one word; the (start, end) of what each one outside quotes holds). One that seg does not close, as on
+    the first line of several, stays as it is."""
+    text, inside, q, i = list(seg), [], None, 0
+    while i < len(seg):
+        c, end = seg[i], None
+        if seg[i + 1:i + 2] == "(" and ((c == "$" and q != "'") or (c in "<>" and not q)):
+            end = closing(seg, i + 1)
+        if end:
+            text[i:end] = "_" * (end - i)
+            if not q:
+                inside.append((i + 2, end - 1))
+            i = end
+            continue
+        if q:
+            if c == q:
+                q = None
+            elif c == "\\" and q == '"':
+                i += 1
+        elif c in "'\"":
+            q = c
+        i += 1
+    return "".join(text), inside
 
 def pieces(seg):
     """(start, end) of each simple command of a code span or line: it ends at a list operator, a pipe, a & that
     runs it in the background or a ) that closes a subshell, a case pattern or a function's (), outside quotes;
-    the & of a redirect, 2>&1 or &>, ends nothing. A # that starts a word outside quotes starts a comment, which
-    runs nothing, so it ends the last one."""
+    the & of a redirect, 2>&1 or &>, ends nothing, and neither does the ) of a $( ), <( ), >( ) or $(( )). A # that
+    starts a word outside quotes starts a comment, which runs nothing, so it ends the last one. The commands after
+    the first inside a $( ), <( ) or >( ) outside quotes come last."""
+    whole = seg
+    seg, inside = masked(whole)
     out, start, q, i = [], 0, None, 0
     while i < len(seg):
         c = seg[i]
@@ -194,17 +253,27 @@ def pieces(seg):
             out.append((start, i))
             start = i + 1
         i += 1
-    out.append((start, min(i, len(seg))))
+    stop = min(i, len(seg))
+    out.append((start, stop))
+    for s, e in inside:
+        if s < stop:
+            out.extend((s + a, s + b) for a, b in pieces(whole[s:e])[1:])
     return out
 
 def call_at(seg, start, end):
-    """Where the command that seg[start:end] runs starts, past the OPENERS, assignments and what WRAPPERS describes
-    in front of it; None when it runs none, or a wrapper there only looks the command up or lists it."""
-    s = start + re.match(r'\s*(?:[({]\s*)*', seg[start:end]).end()
-    toks = [(s + m.start(), m.group(0)) for m in re.finditer(r'\(|[^\s(]\S*', seg[s:end])]
+    """Where the command that seg[start:end] runs starts, past the OPENERS, assignments, redirections and what
+    WRAPPERS describes in front of it; None when it runs none, or a wrapper there only looks the command up or
+    lists it."""
+    text = masked(seg[start:end])[0]
+    s = re.match(r'\s*(?:[({]\s*)*', text).end()
+    toks = [(start + m.start(), m.group(0)) for m in TOKEN.finditer(text, s)]
     i = 1 if toks and toks[0][1] in ("$", "%") else 0
     while i < len(toks):
         word = toks[i][1]
+        redirect = REDIRECT.match(word)
+        if redirect and not PLACEHOLDER.match(seg, toks[i][0]):
+            i += 1 if redirect.end() < len(word) else 2
+            continue
         if word in OPENERS or re.match(r'^[A-Za-z_][A-Za-z0-9_]*=', word):
             i += 1
             continue
@@ -264,7 +333,8 @@ bins = set()
 for path in modes:
     if path.startswith("tools/auditor-tools/") and path.endswith("Cargo.toml") and path.count("/") <= 3:
         try:
-            text = open(os.path.join(tree, path), encoding="utf-8").read()
+            with open(os.path.join(tree, path), encoding="utf-8") as f:
+                text = f.read()
         except OSError:
             continue
         for block in re.split(r'(?m)^\[', text):
@@ -524,12 +594,11 @@ def marker(check_file, n, tool, rest, where):
 
 def bare(check_file, n, seg):
     """C3 for each simple command of a span or code line that runs the tool by its bare name and passes it
-    arguments, past anything call_at() reads in front of it (a shell prompt, an assignment, a wrapper)."""
-    if "${" in seg:
-        return
+    arguments, past anything call_at() reads in front of it (a shell prompt, an assignment, a redirection, a
+    wrapper). A $( ) in it is a part of one word, shown as _s in the finding."""
     for start, end in pieces(seg):
         at = call_at(seg, start, end)
-        words = seg[at:end].split() if at is not None else []
+        words = masked(seg[at:end])[0].split() if at is not None else []
         if words and words[0] in ("audit-scan", "audit-mem"):
             if (words[0] == "audit-scan" and len(words) >= 2) or (words[0] == "audit-mem" and len(words) >= 3):
                 marker(check_file, n, words[0], " ".join(words[1:]), "call")
@@ -971,6 +1040,12 @@ corp references/r/good.md "# Good" \
   "\`while :; do audit-mem warm --contract=1 --program-id <id>; done\`, \`until ! audit-mem check --contract=1 --program-id <id>; do :; done\`," \
   "\`if (audit-scan --contract=1 . --pretty); then { audit-mem warm --contract=1 --program-id <id>; }; fi\`, \`true || ! audit-scan --contract=1 .\`;" \
   "a ) ends a command: \`(audit-scan --contract=1 . --pretty)\`, \`(cd sub && audit-scan --contract=1 . --pretty)\`." \
+  "A ( glued to a reserved word, a redirection in front, a \${ and a ) that closes a \$( ), <( ) or \$(( )) pass with the marker:" \
+  '```bash' 'if(audit-scan --contract=1 . --pretty); then(audit-mem warm --contract=1 --program-id x); fi' \
+  '2>/dev/null audit-scan --contract=1 . --pretty' '1> audit_1/out.txt 2>&1 audit-mem warm --contract=1 --program-id x' \
+  'audit-mem warm --contract=1 --program-id "${ID}"   # under ${HOME}' \
+  'audit-scan --contract=1 $(git rev-parse --show-toplevel) --pretty' 'audit-scan --contract=1 . --out audit_$((1 + 1))/x.json --pretty' \
+  'echo $(date) scripts/ok.sh check x' 'echo $((1 + 1)) scripts/ok.sh check x' 'cat <(date) scripts/ok.sh' '```' \
   '```bash' 'case "$1" in scan) audit-scan --contract=1 . --pretty ;; esac' 'scan() { audit-scan --contract=1 . --pretty; }' \
   'audit-scan --contract=1 . --pretty   # slow; audit-mem warm first' "\"$Q/scripts/ok.sh\" check x   # or; scripts/ok.sh new" '```' \
   '```console' '$ audit-scan --contract=1 . --out audit_1/prescan.json' '$ env audit-mem warm --contract=1 --program-id <id>' \
@@ -1030,6 +1105,20 @@ corp references/r/c3-then-group.md "Run \`if true; then { audit-scan . --pretty;
 corp references/r/c3-if-subshell.md '```bash' 'if (audit-scan . --pretty); then :; fi' '```'
 corp references/r/c3-case.md '```bash' 'case "$1" in scan) audit-scan . --pretty ;; esac' '```'
 corp references/r/c3-function.md '```bash' 'scan() { audit-scan . --pretty; }' '```'
+# ... after a ( glued to a reserved word or a leading redirection, beside a ${, or refused after the ) that closes a
+# $( ), <( ), >( ) or $(( ))
+corp references/r/c3-if-glued.md "Run \`if(audit-scan . --pretty); then :; fi\`."
+corp references/r/c3-then-glued.md "Run \`if true; then(audit-mem warm --program-id <id>); fi\`."
+corp references/r/c3-do-glued.md '```bash' 'while :; do(audit-mem warm --program-id x); done' '```'
+corp references/r/c3-redirect.md "Run \`2>/dev/null audit-scan . --pretty\`."
+corp references/r/c3-redirect-word.md "Run \`> audit_1/out.txt 2>&1 audit-mem warm --program-id <id>\`."
+corp references/r/c3-brace.md '```bash' 'audit-mem warm --program-id "${ID}"' '```'
+corp references/r/c3-brace-comment.md '```bash' 'audit-scan . --pretty   # under ${HOME}' '```'
+corp references/r/c3-subst.md '```bash' 'audit-scan --contract=1 $(pwd) -v' '```'
+corp references/r/c3-subst-second.md '```bash' 'x=$(cd sub && audit-scan . --pretty).json' '```'
+corp references/r/c3-procsub-in.md '```bash' 'audit-scan --contract=1 <(pwd) -v' '```'
+corp references/r/c3-procsub-out.md '```bash' 'audit-scan --contract=1 . --out >(cat) -v' '```'
+corp references/r/c3-arith.md '```bash' 'audit-scan --contract=1 . --out audit_$((1 + 1))/x.json -v' '```'
 corp docs/c6.md "Run \`sh \"$Q/scripts/ok.sh\" new\`."
 corp FULL-AUDIT.md '```bash' "X=1 \"$Q/scripts/ok.sh\" check x" '```'
 corp references/r/c7-span.md "Run \`scripts/ok.sh new audit\`."
@@ -1048,6 +1137,12 @@ corp references/r/c7-if.md "Run \`if scripts/ok.sh check x; then :; fi\`."
 corp references/r/c7-while.md '```bash' 'while :; do scripts/ok.sh check x; done' '```'
 corp references/r/c7-not.md "Run \`! ./scripts/ok.sh check x\`."
 corp references/r/c7-subshell.md '```bash' 'if true; then (scripts/ok.sh check x); fi' '```'
+corp references/r/c7-if-glued.md "Run \`if(scripts/ok.sh check x); then :; fi\`."
+corp references/r/c7-then-glued.md "Run \`if true; then(scripts/ok.sh check x); fi\`."
+corp references/r/c7-do-glued.md '```bash' 'while :; do(scripts/ok.sh check x); done' '```'
+corp references/r/c7-redirect.md "Run \`2>/dev/null scripts/ok.sh check x\`."
+corp references/r/c7-subst.md '```bash' 'OUT=$(date +%s).txt scripts/ok.sh check x' '```'
+corp references/r/c7-arith.md '```bash' 'OUT=$((1 + 1)).txt scripts/ok.sh check x' '```'
 corp templates/t/c7-cd.md '```' 'cd sub; scripts/ok.sh check x' '```'
 cmd c7-relative -- "1. Run \`scripts/ok.sh new audit\`."
 cmd c7-if-body -- "1. Run \`if scripts/ok.sh check x; then :; fi\`."
@@ -1068,6 +1163,11 @@ expect() {
   else bad "fixture $f: findings [${got}], want [${want}]: $(check "$fx" "$f" | sed -n '1,3p')"; fi
 }
 expect commands/good.md ""
+# the checker prints nothing to stderr with every warning an error, such as one for a file left open ($T/index is the
+# fixture tree's, from the check above)
+err=$( (cd / && exec python3 -I -W error -c "$PY" "$fx" "$T/index" commands/good.md) 2>&1 >/dev/null ); rc=$?
+if [ "$rc" -eq 0 ] && [ -z "$err" ]; then ok "the checker raises no warning under python3 -W error"
+else bad "the checker under python3 -W error: status $rc, stderr: $(printf '%s\n' "$err" | sed -n '1,3p')"; fi
 for c in bash cd env unquoted half-quoted dollar pipe semicolon and skill-dir continued wrapped-span cmp diff \
     procsub redirect redirect-in pipe-tight pipe-path amp-tight redirect-dotdot redirect-dup redirect-masked \
     redirect-tight placeholder-slash placeholder-space placeholder-tilde prose indented corpus-root \
@@ -1100,11 +1200,14 @@ done
 expect docs/c6.md C6; expect FULL-AUDIT.md C6
 for c in span late rooted mem-fenced prompt env no-dir rooted-no-dir mem-prompt sudo sudo-flag nice xargs zsh-prompt \
     dashdash unknown doas chroot stdbuf taskset sudo-long timeout-long sudo-cluster env-path after-and after-pipe \
-    while if for if-not or-not until elif else then-group if-subshell case function; do
+    while if for if-not or-not until elif else then-group if-subshell case function \
+    if-glued then-glued do-glued redirect redirect-word brace brace-comment subst subst-second procsub-in procsub-out \
+    arith; do
   expect "references/r/c3-$c.md" C3
 done
 expect docs/c3-bare-fenced.md C3; expect templates/t/c3-mem-order.md C3
-for c in span dot bash quoted fenced template prompt zsh-prompt nice after-and env-path doas if while not subshell; do
+for c in span dot bash quoted fenced template prompt zsh-prompt nice after-and env-path doas if while not subshell \
+    if-glued then-glued do-glued redirect subst arith; do
   expect "references/r/c7-$c.md" C7
 done
 expect templates/t/c7-cd.md C7; expect commands/c7-relative.md C7; expect commands/c7-if-body.md C7; expect agents/c7.md C7

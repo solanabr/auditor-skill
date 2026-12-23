@@ -523,8 +523,10 @@ fi
 
 # ---- every zizmor call the docs and the corpus give ---------------------------------------------------------------
 # A code span, or a code line joined over a trailing \, without its comment, is cut into commands at &&, ||, ; and |.
-# A command is a call when, past a "$ " prompt, NAME=value words and the wrappers sudo, nice, time, command, exec and
-# env (with their options), it is zizmor (by name or by a path ending in /zizmor), uvx or pipx run with zizmor (or
+# A command is a call when, past a "$ " prompt, NAME=value words, a {, a ! or a reserved word that opens a command (if,
+# then, elif, else, while, until, do) and the wrappers sudo, doas, nice, nohup, time, timeout, stdbuf, command, exec and
+# env (each with its options, what they take and timeout's duration), it is zizmor, quoted or not (by name or by a path
+# ending in /zizmor), uvx or pipx run with zizmor (or
 # zizmor@<version>, zizmor==<version>) as the tool, python or python3 -m zizmor, or docker or podman with
 # zizmorcore/zizmor in it, and a word follows zizmor or the container command; a name alone, such as the image's, is
 # not, and neither is the requirement line zizmor==<version>. Each call passes these flags, and a container call names
@@ -532,17 +534,39 @@ fi
 # them too.
 ZALL='--offline --no-config --no-ignores --collect=all --persona=auditor'
 ZAWK='
-function zcall(s, ln,   w, n, i, c, o) {
+# For each wrapper, the letters of its short options that take a value, its long options that take the next word, and
+# how many words it takes before the command.
+BEGIN {
+  SV["sudo"] = "gpCDrRtTuU"
+  LV["sudo"] = " --group --prompt --close-from --chdir --role --type --user --other-user --command-timeout --chroot --host "
+  SV["doas"] = "aCu"; SV["nohup"] = ""; SV["command"] = ""; SV["exec"] = "a"
+  SV["nice"] = "n"; LV["nice"] = " --adjustment "
+  SV["time"] = "fo"; LV["time"] = " --format --output "
+  SV["timeout"] = "ks"; LV["timeout"] = " --kill-after --signal "; TK["timeout"] = 1
+  SV["stdbuf"] = "ioe"; LV["stdbuf"] = " --input --output --error "
+  SV["env"] = "uCP"; LV["env"] = " --unset --chdir "
+}
+function zcall(s, ln,   w, n, i, c, o, k) {
   sub(/^[ \t(]+/, "", s); sub(/[ \t)]+$/, "", s)
   if (s == "") return
   n = split(s, w, /[ \t]+/)
+  # a word is read without the quotes around it and a ( in front of it
+  for (i = 1; i <= n; i++) { sub(/^[(\042\047]+/, "", w[i]); sub(/[\042\047]+$/, "", w[i]) }
   i = 1
   while (i <= n) {
     c = w[i]
-    if (c == "$" || c ~ /^[A-Za-z_][A-Za-z0-9_]*=/) { i++; continue }
-    if (c == "sudo" || c == "nice" || c == "time" || c == "command" || c == "exec" || c == "env") {
+    if (c == "" || c == "$" || c ~ /^[A-Za-z_][A-Za-z0-9_]*=/) { i++; continue }
+    if (c == "{" || c == "!" || c ~ /^(if|then|elif|else|while|until|do)$/) { i++; continue }
+    if (c in SV) {
       i++
-      while (i <= n && substr(w[i], 1, 1) == "-") { o = w[i]; i++; if (o == "-n" || o == "-u" || o == "-g") i++ }
+      while (i <= n && substr(w[i], 1, 1) == "-") {
+        o = w[i]; i++
+        if (o == "--") break
+        if (substr(o, 1, 2) == "--") { if (index(LV[c], " " o " ") > 0) i++; continue }
+        for (k = 2; k <= length(o); k++)
+          if (index(SV[c], substr(o, k, 1)) > 0) { if (k == length(o)) i++; break }
+      }
+      i += TK[c]
       continue
     }
     break
@@ -612,12 +636,17 @@ printf '%s\n' "Run \`zizmor $ZALL .\` but not \`~/v/bin/zizmor --offline .\`." \
   "Whole: \`uvx --from zizmor==1.30.1 zizmor $ZALL .\`, \`python3 -I -m zizmor $ZALL .\`, \`sudo -E env A=1 zizmor $ZALL .\`." \
   'Names: `uvx zizmor`, `pipx run zizmor`, `python3 -m pip install zizmor`, `pip install zizmor`, `/usr/bin/zizmor`.' \
   '`zizmor --offline --no-ignores . # --no-config --collect=all --persona=auditor` (a flag in the comment does not count)' \
+  '`timeout 600 zizmor .`' '`nohup zizmor .`' '`doas zizmor .`' '`stdbuf -oL zizmor .`' '`env -C /srv zizmor .`' \
+  '`sudo -D /srv zizmor .`' '`sudo -n zizmor .`' '`{ zizmor .; }`' '`! zizmor .`' '`if zizmor .; then :; fi`' \
+  '`if true; then zizmor .; fi`' '`"zizmor" .`' '`if (zizmor .); then :; fi`' '`while ! zizmor .; do :; done`' \
+  '`timeout -k 5 --signal KILL 600 zizmor .`' '`sudo -nu me zizmor .`' \
+  "Whole: \`timeout 600 zizmor $ZALL .\`, \`sudo -n \"zizmor\" $ZALL .\`, \`if zizmor $ZALL .; then :; fi\`; names: \`timeout 600 zizmor\`, \`nohup zizmor\`." \
   > "$T/zforms.md"
 want="zforms.md:1 zforms.md:2 zforms.md:2 zforms.md:4"
-for n in 11 12 13 14 15 16 17 18 19 20 21 22 23 23 26; do want="$want zforms.md:$n"; done
+for n in 11 12 13 14 15 16 17 18 19 20 21 22 23 23 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42; do want="$want zforms.md:$n"; done
 got=$(zlist "$(cd "$T" && awk "$ZAWK" zforms.md)" | tr '\n' ' ')
 if [ "$got" = "$want " ]; then
-  ok "the zizmor call check flags a call without a flag or a container call without a digest, after cd, env, a prompt, a wrapper, an assignment, ;, && or |, through uvx, pipx run or python3 -m too, and passes the rest"
+  ok "the zizmor call check flags a call without a flag or a container call without a digest, after cd, env, a prompt, a wrapper with its own options, a reserved word, a { or !, an assignment, ;, && or |, through uvx, pipx run or python3 -m too, and passes the rest"
 else bad "the zizmor call check is broken: it flags [$got], not [$want ]"; fi
 zfound=$(cd "$ROOT" && find . -name '*.md' -type f ! -path './.git/*' ! -path './vendor/*' ! -path './scripts/tests/fixtures/*' \
   -exec awk "$ZAWK" {} +)

@@ -5,6 +5,8 @@ orchestrates Trail of Bits execution tooling vendored at `vendor/trailofbits`.
 
 **Bundled paths.** Every bundled path — scripts, tools, templates, `vendor/trailofbits`, corpus files — is relative to the auditor-skill installation root, never to the working directory, which is usually the audited repository. Command and agent text writes that root as `${CLAUDE_PLUGIN_ROOT}` for what it runs, the skill body as `${CLAUDE_SKILL_DIR}`; corpus files they name by a relative path are read from that root too, and in a file read later, use the absolute root you were given (`OUTPUT-RULES.md` Rule 11e).
 
+**Agent names.** This file names the agents bare. Start one by its plugin-scoped name, `auditor:<agent>` (`auditor:vuln-hunter`): a repository's own `.claude/agents/<agent>.md` answers to the bare name first.
+
 **Permissions.** See `docs/permissions-and-isolation.md`.
 
 - Each command pre-approves, in its `allowed-tools`, the bundled entry points its steps run, and that grant covers the agents it starts in the same turn.

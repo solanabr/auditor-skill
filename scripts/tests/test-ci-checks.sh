@@ -1015,12 +1015,15 @@ toplvl pass markers-and-comments '# a comment' '---  # the workflow' 'name: x' '
 # runner image's Homebrew stands in for the system one: a run: script exports it plus ~/.cargo/bin first, and an
 # action other than checkout gets it in its env. An action looks its tools up on the image's PATH otherwise: the
 # rustup action found Homebrew's rustup there and put neither cargo nor rustup into ~/.cargo/bin.
+# A job laid out in a way the check does not read (steps at another indent, in flow style, or with more than one
+# space after their "-") is reported too, never passed unread.
 macpath() { # macpath FILE -> one line per step of its corpus-macos job that does not run under the stock PATH
   LC_ALL=C awk -v f="$1" -v q="'" '
     function flush() {
       if (st != "" && uses != "" && uses !~ /^actions\/checkout@/ && !envpath)
         print f ": macOS step " st ": " uses " runs without PATH: " sp " in its env"
       if (st != "" && run && first != want) print f ": macOS step " st ": its run: script does not start with " want
+      if (st != "" && uses == "" && !run) print f ": macOS step " st ": neither a uses: nor a run: read in it"
       st = ""; uses = ""; envpath = 0; run = 0; first = ""; blk = ""
     }
     BEGIN { sp = "/usr/bin:/bin:/usr/sbin:/sbin"; want = "export PATH=\"" sp ":$HOME/.cargo/bin\"" }
@@ -1044,7 +1047,7 @@ macpath() { # macpath FILE -> one line per step of its corpus-macos job that doe
       else if (k == "uses") { uses = v; sub(/[ \t]+#.*$/, "", uses) }
       else if (k == "env" || k == "with") blk = k
       else if (k == "run") { run = 1; if (v ~ /^[|>]/) blk = "run"; else first = v } }
-    END { flush(); if (!seen) print f ": no corpus-macos job" }' "$1"
+    END { flush(); if (!seen) print f ": no corpus-macos job"; else if (!nst) print f ": no step read in the corpus-macos job" }' "$1"
 }
 probs=$(macpath "$ROOT/.github/workflows/corpus-check.yml")
 if [ -z "$probs" ]; then pass=$((pass + 1)); echo "PASS workflows: every step of the macOS job runs under the stock PATH"
@@ -1084,6 +1087,19 @@ case "$probs" in *"step checkout:"*|*"step stock run:"*|*"step stock path:"*|*"s
 case "$(macpath "$T/bad-workflow.yml")" in *": no corpus-macos job"*)
     pass=$((pass + 1)); echo "PASS workflows: the macOS PATH check fails a workflow without the macOS job";;
   *) failn=$((failn + 1)); echo "FAIL workflows: the macOS PATH check passes a workflow without the macOS job";; esac
+# macunread NAME WANT LINE...: a corpus-macos job of these lines, whose step runs off the stock PATH in a layout the
+# check does not read, is reported with WANT
+macunread() {
+  local name=$1 want=$2 got; shift 2
+  { printf 'name: x\non: push\njobs:\n  corpus-macos:\n    runs-on: macos-26\n'; printf '%s\n' "$@"; } > "$T/macos-$name.yml"
+  got=$(macpath "$T/macos-$name.yml")
+  case "$got" in *"$want"*) pass=$((pass + 1)); echo "PASS workflows: the macOS PATH check reports a job with $name";;
+    *) failn=$((failn + 1)); echo "FAIL workflows: the macOS PATH check does not report a job with $name: [$got]";; esac
+}
+macunread steps-4-spaces-in ": no step read" '    steps:' '    - name: image run' '      run: cargo --version'
+macunread steps-8-spaces-in ": no step read" '    steps:' '        - name: image run' '          run: cargo --version'
+macunread a-wide-dash ": neither a uses: nor a run: read in it" '    steps:' '      -   name: image run' '          run: cargo --version'
+macunread flow-style-steps ": no step read" '    steps: [{name: image run, run: cargo --version}]'
 # The macOS job runs tools/auditor-tools' unit tests: their cases for a path macOS spells through
 # /System/Volumes/Data or in other letters (audit-logs' stays_inside, audit-mem's working directory) pass on ubuntu
 # without testing anything.
