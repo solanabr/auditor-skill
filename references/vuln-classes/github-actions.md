@@ -13,7 +13,8 @@
 > KV-139), expression and env-file injection (§4), privileged triggers that run or trust fork-controlled code,
 > artifacts or caches (§5, KV-140), and AI coding agents that read attacker text while holding a token (§6, KV-116).
 > Supply chain, self-hosted runners and OIDC get pointers (§7). Checklist items: DEP-067..071, DEP-090..096,
-> AI-021..035. Locator recipes R1–R8: `discovery/grep-commands.md`, section "GitHub Actions (CI trigger trust)".
+> AI-021..035. Locator recipes R1–R9, and the listing to run before them: `discovery/grep-commands.md`,
+> section "GitHub Actions (CI trigger trust)".
 >
 > **How to use:** §0 before anything else; §1 dates the platform facts this file relies on; §2 classifies every
 > trigger in the repository; then the section for each class present; §8 grounds severity in real incidents;
@@ -55,7 +56,7 @@ GitHub changed several defaults in 2025–2026; older write-ups and some tools' 
 | 2026-03-18 / 2026-04-05 | `anthropics/claude-code-action` v1.0.74 (#1066) restores `.claude/`, `.mcp.json`, `.claude.json`, `.gitmodules` and `.ripgreprc` from the PR base before the CLI starts; v1.0.89 (#1174) adds `CLAUDE.md`, `CLAUDE.local.md` and `.husky` | A PR-modified agent configuration is neutralised only at or above those versions (§6.4) |
 | 2026-06-18 / 2026-07-20 | `actions/checkout` v7.0.0 refuses to check out fork-PR code on `pull_request_target`, and on `workflow_run` when the upstream run was a `pull_request*` event, unless the step sets `allow-unsafe-pr-checkout: true`. Backported to v2.8.0, v3.7.0, v4.4.0, v5.1.0 and v6.1.0 (not v1). Floating major tags such as `@v4` picked it up; refs pinned to a SHA, a minor or a patch version did not | The guard does not see `git fetch` / `gh pr checkout`, checkouts of other repositories, or `issue_comment` and other events (§5.1) |
 
-Verify instead of trusting a date: the `git ls-remote --tags` lookup of KV-080 Step 4, run for `actions/checkout` or
+Verify instead of trusting a date: the `git ls-remote --heads --tags` lookup of KV-080 Step 4, run for `actions/checkout` or
 `anthropics/claude-code-action` in the form that step gives, lists the SHA each tag points to, and the release notes of
 the pinned version say whether it carries the guard or the restore. That form runs git in a new empty directory that no
 repository's config reaches, leaves no credential helper, askpass program, `~/.netrc` entry or terminal prompt to answer
@@ -398,7 +399,7 @@ deploy keypair, an upgrade authority, a Squads member key, or an SDK's npm or cr
 keeps fixed bugs (§1). A pin is only as good as the commit behind it: GitHub serves a commit that exists only in a fork
 through the parent's `owner/repo` slug, an "impostor commit" (Chainguard, 2023), so a pin can carry a real version
 comment and still run code the maintainers never merged. Recipe R9 lists every pin it can read, and KV-080 Step 4's
-first command every other `uses:` line. For each repository R9 names, run one `git ls-remote --tags` in the form
+first command every other `uses:` line. For each repository R9 names, run one `git ls-remote --heads --tags` in the form
 KV-080 Step 4 gives:
 - only for an `owner/repo` slug, the first two segments of the `uses:` value, that matches
   `^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$`;
@@ -410,6 +411,7 @@ KV-080 Step 4 gives:
 The call asks for approval, because its URL comes from the target, and github.com and the slugs sent go in the report's
 outside-service list ([`OUTPUT-RULES.md` Rule 11b](../../OUTPUT-RULES.md#rule-11-operating-safety)). A pin passes only
 when its SHA is on the line of the tag its comment names, or on that tag's `^{}` line. Anything else is `[PARTIAL]`:
+a SHA only on a `refs/heads/<branch>` line is a branch tip, the repository's own commit but not a release, and
 `ls-remote` lists ref tips only, so a commit deeper in a branch is legitimate and unlisted, and a fork-only commit looks
 the same; telling them apart needs a fetch.
 
@@ -477,7 +479,7 @@ CodeQL's `actions` language (queries such as `actions/untrusted-checkout/*`, `ac
 `actions/code-injection/*`, `actions/envvar-injection/*`, `actions/envpath-injection/*`, `actions/artifact-poisoning/*`,
 `actions/cache-poisoning/*`, `actions/improper-access-control`) and zizmor (`template-injection`, `dangerous-triggers`,
 `github-env`, `bot-conditions`, `unsound-contains`, `artipacked`, `cache-poisoning`, `impostor-commit` in online mode)
-cover part of §3–§5. Neither replaces this file. `"<auditor-skill root>/tools/auditor-tools/target/release/audit-scan" --contract=1 . --workflows .github/workflows --out audit_<n>/prescan-workflows.json` is the offline fact pass these tools confirm: it lists each workflow's triggers, jobs and steps, and under `skipped`/`unknown` what it did not read; only a workflow with an empty `unknown` was read whole. Run zizmor as `zizmor --offline --no-config --no-ignores --collect=all --persona=auditor .github/workflows/`: `--no-config` so the audited repo's own `zizmor.yml` cannot disable audits, `--no-ignores` so its `# zizmor: ignore[...]` comments cannot hide a finding, `--collect=all` so its `.gitignore` cannot keep a workflow out of the scan. With `--offline --no-config --persona=auditor`, over
+cover part of §3–§5. Neither replaces this file. `"<auditor-skill root>/tools/auditor-tools/target/release/audit-scan" --contract=1 . --workflows .github/workflows --out audit_<n>/prescan-workflows.json` is the offline fact pass these tools confirm: it lists each workflow's triggers, jobs and steps, and under `skipped`/`unknown` what it did not read; only a workflow with an empty `unknown` was read whole. Run zizmor as `zizmor --offline --no-config --no-ignores --collect=all --persona=auditor .github/workflows/`: `--no-config` so the audited repo's own `zizmor.yml` cannot disable audits, `--no-ignores` so its `# zizmor: ignore[...]` comments cannot hide a finding, `--collect=all` so its `.gitignore` cannot keep a workflow out of the scan. Install it pinned by version and hash, as the zizmor section of `docs/power-tools.md` shows. With `--offline --no-config --persona=auditor`, over
 fixtures 01–17 in `scripts/tests/fixtures/gha/`, which hold no ignore comment, zizmor 1.30.1 did not flag:
 - a mention-only gate (fixtures 01, 10);
 - the cross-object OR (02);

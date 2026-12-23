@@ -41,6 +41,8 @@
 # The find that the R1 and R9 notes and KV-080 Steps 4, 6, 7 and 8 give runs over names that hold a :, which forge
 # grep's path:line: prefix, and must name each.
 # R1 and KV-139 Step 1 run over a trigger after a lone CR, which Known limits says they miss and its count names.
+# That find, KV-080 Step 1's and the PR-template one run where .github is a symbolic link, and the git listing that
+# comes before the recipes over a repository that tracks a workflow and an action its .gitignore files name.
 #
 # Usage (from the repo root): bash scripts/tests/test-gha-recipes.sh
 # Needs bash >= 3.2, grep, awk, git. No network. The fixtures are copied into a temp dir as .github/workflows/, those
@@ -181,8 +183,8 @@ expected() {
     R3) echo "03 12 13 17 25 26 27 28 46 47 48 49 74 104" ;;
     R4) echo "05 06 21 29 30 41" ;;
     R5) echo "06 07 15" ;;
-    R6) echo "05 07 08 14 15 16 20 31 32 50 75 105 111" ;;
-    R7) echo "05 07 11 12 15 18 19 20 21 22 23 24 51 52 53 61 62 63 70 71 102 103 105 111" ;;
+    R6) echo "05 07 08 14 15 16 20 31 32 50 75 105 111 113" ;;
+    R7) echo "05 07 11 12 15 18 19 20 21 22 23 24 51 52 53 61 62 63 70 71 102 103 105 111 113" ;;
     R8) echo "01 08 11 14 33 34 54 57 67 68 72 73 108" ;;
     R9) echo "01 05 07 08 11 12 15 18 19 20 21 22 23 24 35 36 38 39 42 43 44 45 51 52 53 60 61 62 63 70 71 76 98 107" ;;
     K116-1) echo "01 08 11 14 33 34 54 57 67 68 72 73 108" ;;
@@ -204,6 +206,7 @@ R7 102-input-and-matrix-ref.yml 19 29
 R7 actions/103-input-ref-composite-action.yml 13
 R7 105-index-syntax-refs.yml 20 30 37 38
 R7 111-prt-quoted-ref-keys.yml 14 21 28 29 35
+R7 actions/113-ref-value-off-its-line.yml 11 13 17 18 21 22 25 26 28 31 33
 R8 108-agent-option-backslash.yml 14
 R9 76-pin-forms.yml 11 12 13 14 16 17 19
 R9 98-pin-and-runner-yaml-extension.yaml 11
@@ -394,6 +397,17 @@ else
     "listed [$got6], want [base.yml:1 ]"
   fail=1
 fi
+# R7 lists a ref or repository key with no value on its line in a file saved with CRLF line ends too, where GNU and
+# BSD grep see the CR after the colon, and one at the start of a line; a value of its own on the line stays out.
+rc="$work/r7-crlf"; mkdir -p "$rc/.github/workflows"
+printf '%s\r\n' 'on: pull_request_target' 'jobs:' '  a:' '    steps:' '      - uses: actions/checkout@v4' '        with:' \
+  '          ref:' '            ${{ github.event.pull_request.head.sha }}' '          repository: ' \
+  '            ${{ github.event.pull_request.head.repo.full_name }}' '          ref: main' 'ref:' \
+  > "$rc/.github/workflows/crlf.yml"
+nlines=$((nlines + 1))
+got=$(run_recipe "$rc" "$(recipe_lines R7)" | awk -F: '{ print $2 }' | sort -n | tr '\n' ' ' | sed 's/ $//')
+if [ "$got" = "7 9 12" ]; then echo "ok   R7 in a file saved with CRLF line ends: lines $got"
+else echo "FAIL R7 in a file saved with CRLF line ends: got lines [$got] want [7 9 12]"; fail=1; fi
 # KV-080 Step 3 lists an echo, printf or tee line that reads secrets in an expression, as a field, an index or the
 # whole context, whatever the expression holds before it (a } of its own included), one that reads an env. value whose
 # name holds SECRET, TOKEN or KEY, and one that names a variable whose name holds one of them, in any letter case,
@@ -690,8 +704,9 @@ zz.yml"
       R1) f=$(recipe_note R1 | spans 'find ') ;;
       *) f=$(kv_text "$KV080" 7 | spans 'find ') ;;
     esac
-    n1=$( (cd "$forge" && eval "$f" </dev/null 2>/dev/null) | grep -c '^\.github/zz\.yml$')
-    n2=$( (cd "$forged" && eval "$f" </dev/null 2>/dev/null) | grep -c '^\.github/a$')
+    # BSD find prints .github//<name> for a start point that ends in /.
+    n1=$( (cd "$forge" && eval "$f" </dev/null 2>/dev/null) | grep -c '^\.github//*zz\.yml$')
+    n2=$( (cd "$forged" && eval "$f" </dev/null 2>/dev/null) | grep -c '^\.github//*a$')
     if [ -n "$f" ] && [ "$(printf '%s\n' "$f" | wc -l | tr -d ' ')" = 1 ] && [ "$n1" = 1 ] && [ "$n2" -ge 1 ]; then
       echo "ok   the find $src gives names both decoys"
     else
@@ -731,7 +746,7 @@ then
     if [ -z "$f" ] || [ "$(printf '%s\n' "$f" | wc -l | tr -d ' ')" != 1 ]; then ok6=0; fi
   done
   f=$(printf '%s' "$finds" | sort -u)
-  named=$( (cd "$fn" && eval "$f" </dev/null 2>/dev/null) | LC_ALL=C sort | tr '\n' '|')
+  named=$( (cd "$fn" && eval "$f" </dev/null 2>/dev/null) | sed 's#^\.github//*#.github/#' | LC_ALL=C sort | tr '\n' '|')
   if [ "$n6$n4$n8" = 000 ] && [ "$ok6" -eq 1 ] && [ "$(printf '%s\n' "$f" | wc -l | tr -d ' ')" = 1 ] \
      && [ "$named" = ".github/a:1:uses: actions|.github/b:1:uses: .|.github/d:1:runs-on: ubuntu-latest #w.yml|" ]; then
     echo "ok   names that hold a : forge the path:line: prefix of Steps 4, 6 and 8, and the find all $nf places give names them"
@@ -743,6 +758,27 @@ then
   fi
 else
   echo "SKIP names that hold a :: this file system refuses a : in a name"
+fi
+
+# Where .github is a symbolic link to a directory, the greps read through it, since they name .github/, and find goes
+# through it only when its start point ends in / too. That find, KV-080 Step 1's listing of the workflows and the
+# listing of PR templates in grep-commands.md, run as written there, must each name what the directory holds.
+lk="$work/linked"; mkdir -p "$lk/held/workflows"
+if printf 'on: issue_comment\n' > "$lk/held/workflows/odd:name.yml" 2>/dev/null && [ -f "$lk/held/workflows/odd:name.yml" ] \
+   && printf 'x\n' > "$lk/held/pull_request_template.md" && ln -s held "$lk/.github" 2>/dev/null && [ -L "$lk/.github" ]; then
+  for src in guard workflows templates; do
+    want=.github/workflows/odd:name.yml
+    case "$src" in
+      guard) f=$(recipe_note R1 | spans 'find ') ;;
+      workflows) f=$(kv_block "$KV080" 1 | grep '^find ') ;;
+      *) f=$(grep '^find \.github' "$doc" | tr -d '\r'); want=.github/pull_request_template.md ;;
+    esac
+    got=$( (cd "$lk" && eval "$f" </dev/null 2>/dev/null) | sed 's#^\.github//*#.github/#' | tr '\n' '|')
+    if [ -n "$f" ] && [ "$got" = "$want|" ]; then echo "ok   the find for $src reads a .github that is a symbolic link"
+    else echo "FAIL the find for $src where .github is a symbolic link: [${f:-none}] named [$got], want [$want|]"; fail=1; fi
+  done
+else
+  echo "SKIP a .github that is a symbolic link: this file system refuses the link or a : in a name"
 fi
 
 # An option value that holds a character outside ASCII before -p hides an agent call from R8 (a bracket that held one
@@ -806,6 +842,37 @@ if [ -n "$klgrep" ] && [ -n "$klgit" ] && [ "$klok" -eq 1 ] && [ "$got" = "infra
 else
   echo "FAIL Known limits: its grep [${klgrep:-none}] and git listing [${klgit:-none}] (same files, and the same" \
     "listing in KV-140 Step 7 and KV-080 Step 8: $klok) named [$got], want [infra/ignored.tf infra/latin1.tf ]"
+  fail=1
+fi
+# Claude Code's grep skips each file an ignore rule names, so grep-commands.md before R1, and KV-080, KV-116, KV-139 and
+# KV-140 before their Step 2, give one git listing of the tracked files under .github/ that a rule hides, and the
+# pre-scan table names it where it decides that a repository has no workflow. Run as written it names a workflow and an
+# action that a .gitignore of their own directories hides, and neither an ignored file git does not track nor a
+# tracked one no rule names.
+hidcmd='"<auditor-skill root>/scripts/git-ro.sh" ls-files -c -i --exclude-standard -- .github/'
+hidmiss=""
+for f in "$doc" "$kv/$KV080" "$kv/$KV116" "$kv/$KV139" "$kv/$KV140" "$root/references/orchestration/pre-scan.md"; do
+  case "$f" in
+    */pre-scan.md) got=$(grep '^| no .\.github/workflows/' "$f") ;;
+    *) got=$(awk '/^## GitHub Actions \(CI trigger trust\)/ || /^#### Verification Procedure/ { s = 1; next }
+         s && (/^# R1 / || /^\*\*Step 2:/) { exit } s' "$f") ;;
+  esac
+  if [ "$(printf '%s\n' "$got" | spans "$hidcmd")" != "$hidcmd" ]; then hidmiss="$hidmiss ${f##*/}"; fi
+done
+hidrun=${hidcmd#'"<auditor-skill root>/scripts/git-ro.sh"'}; hidrun="\"$root/scripts/git-ro.sh\"$hidrun"
+hid="$work/hidden"; mkdir -p "$hid/.github/workflows" "$hid/.github/actions/x"
+got=$( (cd "$hid" && export HOME="$work/kl-home" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+    GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid \
+  && git init -q . && printf 'hidden.yml\nlocal.yml\n' > .github/workflows/.gitignore \
+  && printf '*.yml\n' > .github/actions/.gitignore && printf 'runs:\n  using: composite\n' > .github/actions/x/action.yml \
+  && printf 'on: issue_comment\n' > .github/workflows/hidden.yml && printf 'on: push\n' > .github/workflows/open.yml \
+  && git add -f .github && git commit -qm init && printf 'on: push\n' > .github/workflows/local.yml \
+  && eval "$hidrun") </dev/null 2>/dev/null | LC_ALL=C sort | tr '\n' ' ')
+if [ -z "$hidmiss" ] && [ "$got" = ".github/actions/x/action.yml .github/workflows/hidden.yml " ]; then
+  echo "ok   the git listing that comes before the recipes names the tracked workflow and action an ignore rule hides"
+else
+  echo "FAIL the git listing before the recipes: missing from [${hidmiss# }]; it named [$got], want" \
+    "[.github/actions/x/action.yml .github/workflows/hidden.yml ]"
   fail=1
 fi
 # A lone CR, and U+2028 for a YAML 1.1 parser, ends a YAML line but not grep's, so a comment before one hides what
@@ -1028,11 +1095,12 @@ if [ "$nhead" -eq 0 ]; then echo "FAIL no command of KV-080 or KV-140 pipes into
 # A local uses: is followed by the same megabyte, and KV-080 Step 4's first command and Step 6 list it too.
 # A hosted runs-on label is followed by a megabyte of blanks and a comment, which KV-080 Step 8 leaves out.
 # The echo line repeats a printf of an env. value and of a variable that name no secret.
+# The R6 line ends in an x before its closing quote: R7 lists a ref: that only one character follows.
 utf8=$(locale -a 2>/dev/null | grep -iE '^(C|en_US)[.]utf-?8$' | sed -n 1p)
 long="$work/long"; mkdir -p "$long/.github/workflows" "$long/infra"
 { printf 'on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo "'
   awk 'BEGIN { for (i = 0; i < 26000; i++) printf "${{ github.event.issue.x contains( ref: " }'
-  printf '"\n'; } > "$long/.github/workflows/long.yml"
+  printf 'x"\n'; } > "$long/.github/workflows/long.yml"
 { printf 'on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo "'
   awk 'BEGIN { for (i = 0; i < 19000; i++) printf "uses: example/x@0123456789abcdef0123456789abcdef0123456 " }'
   printf '"\n'; } > "$long/.github/workflows/long-pins.yml"

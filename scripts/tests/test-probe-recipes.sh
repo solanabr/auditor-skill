@@ -367,6 +367,7 @@ fi
 
 # ---- the rule of engagement ----------------------------------------------------------------------------------
 GRAMMAR='`<host>` is a DNS name or IPv4 address exactly as `intake.md` §8 lists it: ASCII letters, digits, `-` and `.` only (an IDN in its `xn--` form), with no user, port or path. `<bucket>` is 3–63 lowercase letters, digits, `-` and `.`, beginning and ending with a letter or digit, with no `..`. Refuse anything else.'
+CHARS='That rule checks characters only: `localhost`, a single label, a name under `.local` or `.internal`, or a loopback, private or link-local IPv4 address passes it, and its probe reaches whatever answers that name from the auditor'"'"'s machine (the machine itself, its network or its cloud'"'"'s metadata address), which need not be the client'"'"'s deployment.'
 AZURE='An Azure `<account>` is 3–24 lowercase letters and digits, and its `<container>` lowercase letters, digits and `-`.'
 FOUND="show each host or bucket found in the repository's deployment config with its file and line, and list only those the client confirms; nothing found later is added"
 NEVER='the item is never `[PASS]`: it is `[PARTIAL]`, or `[FAIL-N]` when the IaC or server config already shows the exposure'
@@ -379,7 +380,7 @@ if [ -n "$q46" ] && [ -n "$q47" ] && [ -n "$hdr" ] && [ "$q46" -lt "$q47" ] && [
 else bad "QUESTIONS.md: no Q47 heading between Q46 and the effects table"; fi
 q47text=$( [ -n "$q47" ] && sed -n "$q47,$((q47 + 8))p" "$Q")
 if has "$q47text" 'An unanswered Q47 counts as **no**, and so does every `/auditor:intake --auto` run.' \
-   && has "$q47text" "Never a third-party service" && has "$q47text" "$GRAMMAR" && has "$q47text" "$FOUND" \
+   && has "$q47text" "Never a third-party service" && has "$q47text" "$GRAMMAR $CHARS" && has "$q47text" "$FOUND" \
    && has "$q47text" '(`<app>.vercel.app`) counts when the client names it' && has "$q47text" "Rule 11b"; then
   ok "Q47: unanswered and --auto are no; the grammar; hosts from the config shown with file and line; 11b"
 else bad "Q47's text lacks the default, the grammar, the intake listing rule, the platform subdomain rule or 11b"; fi
@@ -416,9 +417,9 @@ if has "$line" 'It is exposed only when the status is `200`' && has "$line" 'con
    && has "$line" 'Never print the saved body'; then
   ok "DEP-073: exposed only on 200 with a git HEAD body; a catch-all page is confirmed; a 3xx is followed only to a listed host"
 else bad "DEP-073 lacks part of its verdict: $line"; fi
-if grep -qF '| **Live probes**           | {yes — read-only, unauthenticated probes of: <each host or bucket the client named, or confirmed from the deployment config at <file>:<line>> / no} (Q47). '"$GRAMMAR"' |' "$ROOT/templates/intake.md" \
+if grep -qF '| **Live probes**           | {yes — read-only, unauthenticated probes of: <each host or bucket the client named, or confirmed from the deployment config at <file>:<line>> / no} (Q47). '"$GRAMMAR $CHARS"' |' "$ROOT/templates/intake.md" \
    && grep -qF '| {Q47 live probes — unanswered or auto flow} | {no —' "$ROOT/templates/intake.md"
-then ok "templates/intake.md has the Q47 slot, with the grammar and file and line, and its assumed default"
+then ok "templates/intake.md has the Q47 slot, with the grammar, what it does not check and file and line, and its assumed default"
 else bad "templates/intake.md lacks the Q47 slot, its grammar or its default"; fi
 if grep -qF 'Live probes (`Q47`) are always **no** in this mode.' "$ROOT/commands/intake.md" \
    && grep -qF '**Live probes (`Q47`).** Ask once' "$ROOT/commands/intake.md" \

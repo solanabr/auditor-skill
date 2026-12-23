@@ -31,6 +31,8 @@ For a Solana repository the prize is the deploy keypair, the program upgrade aut
 
 Read-only: the procedure never opens a PR or triggers a run on the target; a PoC is a written trace (`references/vuln-classes/github-actions.md` §0).
 
+First run `"<auditor-skill root>/scripts/git-ro.sh" ls-files -c -i --exclude-standard -- .github/`. It lists the tracked workflows and actions that an ignore rule hides from Claude Code's grep, and so from every step below: read each one whole. When it refuses, fails or notes that it read nothing, say so in Coverage & Limitations (`discovery/grep-commands.md`, the listing before R1).
+
 **Step 1: Inventory privileged triggers and their consumers**
 ```
 grep -rnE --include='*.yml' --include='*.yaml' 'pull_request_target|workflow_run' .github/
@@ -41,7 +43,7 @@ grep -rnE --include='*.yml' --include='*.yaml' 'pull_request_target|workflow_run
 
 **Step 2: Is fork-controlled code checked out or fetched?** (recipe R7)
 ```
-grep -rnE --include='*.yml' --include='*.yaml' '^(["'\'']?ref["'\'']?[ 	]*:[ 	]*(.?\$\{\{.*((env|needs|steps|inputs|matrix)\.|\[)|[|>])|.*([ 	{,]["'\'']?ref["'\'']?[ 	]*:[ 	]*(.?\$\{\{.*((env|needs|steps|inputs|matrix)\.|\[)|[|>])|ref["'\'']?[ 	]*:[ 	]*.?\$\{\{.*(github\.event\.(pull_request\.(head\.(sha|ref)|merge_commit_sha)|workflow_run\.head_(sha|branch))|github\.head_ref|steps\.[ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-]+\.outputs\.head_(sha|ref)|from(JSON|Json|json)\(steps\.[ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-]+\.outputs\.[ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]+\)\.head\.(sha|ref))|repository["'\'']?[ 	]*:[ 	]*.?\$\{\{.*(github\.event\.pull_request\.head\.repo\.full_name|\[)|refs/pull/|gh pr checkout|git (fetch|pull|checkout).*(pull/|[Hh][Ee][Aa][Dd][._]([Ss][Hh][Aa]|[Rr][Ee][Ff]))|allow-unsafe-pr-checkout))' .github/
+grep -rnE --include='*.yml' --include='*.yaml' '^(["'\'']?ref["'\'']?[ 	]*:[ 	]*.?\$\{\{.*((env|needs|steps|inputs|matrix)\.|\[)|["'\'']?(ref|repository)["'\'']?[ 	]*:[ 	]*([|>&!*]|(#.*)?.?$)|.*([ 	{,]["'\'']?ref["'\'']?[ 	]*:[ 	]*.?\$\{\{.*((env|needs|steps|inputs|matrix)\.|\[)|[ 	{,]["'\'']?(ref|repository)["'\'']?[ 	]*:[ 	]*([|>&!*]|(#.*)?.?$)|ref["'\'']?[ 	]*:[ 	]*.?\$\{\{.*(github\.event\.(pull_request\.(head\.(sha|ref)|merge_commit_sha)|workflow_run\.head_(sha|branch))|github\.head_ref|steps\.[ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-]+\.outputs\.head_(sha|ref)|from(JSON|Json|json)\(steps\.[ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-]+\.outputs\.[ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]+\)\.head\.(sha|ref))|repository["'\'']?[ 	]*:[ 	]*.?\$\{\{.*(github\.event\.pull_request\.head\.repo\.full_name|\[)|refs/pull/|gh pr checkout|git (fetch|pull|checkout).*(pull/|[Hh][Ee][Aa][Dd][._]([Ss][Hh][Aa]|[Rr][Ee][Ff]))|allow-unsafe-pr-checkout))' .github/
 ```
 - ✅ PASS: the job checks out only the base ref, or nothing, and its `actions/checkout` carries the fork-PR guard (v2.8.0 / v3.7.0 / v4.4.0 / v5.1.0 / v6.1.0 / v7.0.0 or later in that line).
 - ❌ FAIL: a privileged job checks out or fetches the PR head or merge commit, `workflow_run.head_branch` / `head_sha`, or the fork repository, or sets `allow-unsafe-pr-checkout: true`.

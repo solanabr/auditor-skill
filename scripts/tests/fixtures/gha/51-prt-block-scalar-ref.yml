@@ -1,4 +1,4 @@
-# Fixture: pull_request_target checks out the PR head through a folded block scalar, the expression on the line below ref:.
+# Fixture: pull_request_target checks out the PR head through a folded block scalar, the expression on the line below the ref key.
 name: f51-prt-block-scalar-ref
 on:
   pull_request_target:
