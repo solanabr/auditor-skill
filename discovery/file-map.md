@@ -334,7 +334,7 @@ AUTO-DETECT by file extension:
   .java / .kt  → Java/Kotlin sections (GL-075 through GL-078)
   .rb          → Ruby sections (GL-079 through GL-082)
   .php         → PHP sections (GL-083 through GL-086)
-  any other    → Universal sections only (GL-001 through GL-070)
+  any other    → Universal sections only (GL-001 through GL-070, GL-087, GL-088)
 
 UNIVERSAL GREP PATTERNS (apply to any language):
   "eval("                → Code injection

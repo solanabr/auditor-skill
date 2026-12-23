@@ -92,8 +92,9 @@
 #     working directory, yours, mode 0700, holding the marker file .auditor-poc-cache.
 #     --new-cache prints its path and exits 0; record it next to the execution mode.
 #   * the execution mode is the stricter of AUDITOR_EXEC_MODE, the exec-mode of each
-#     run directory an argument names (one word, none, isolated or native, written
-#     when the human answers Q46: the crate's <R>, and that of --vulnerable-so and
+#     run directory an argument names (one word, none, isolated or native: the human's
+#     answer to Q46 at intake, or the native /auditor:intake --auto records, so native
+#     may not be the human's choice; the crate's <R>, and that of --vulnerable-so and
 #     --fixed-so) and strict mode, which counts as isolated (OUTPUT-RULES.md Rule 11f:
 #     AUDITOR_STRICT, or a strict entry in a run directory of the working directory,
 #     as scripts/lib/confine.sh reads them). none is the strictest and native the
@@ -558,7 +559,7 @@ incident_rule() {
   case "${CRATE_RUN}" in
     incident_*)
       command -v python3 >/dev/null 2>&1 ||
-        blocker "python3 is not on PATH, so run.sh cannot read the root_cause_class of ${id} in ${json} (OUTPUT-RULES.md Rule 11a) — nothing was copied or built."
+        blocker "python3 is not on PATH, so run.sh cannot tell whether ${CRATE_RUN} holds an INCIDENTS.json, or read the root_cause_class one records (OUTPUT-RULES.md Rule 11a) — nothing was copied or built."
       iso_incident_class "${WT}/${json}" "${id}" || rc=$?
       out="${ISO_CLASS}"
       if [[ "${rc}" -ne 0 ]]; then

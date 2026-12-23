@@ -1,12 +1,12 @@
 ---
 id: 55
 title: "Exposed Debug/Admin Endpoints"
-severity: 7
+severity: 8
 category: backend
 ---
 
 ### 55 — Exposed Debug/Admin Endpoints
-**Severity: 7** | **Real: Django admin exposure, Express debug routes, exposed /health with internal data**
+**Severity: 8** | **Real: Django admin exposure, Express debug routes, exposed /health with internal data**
 
 `/debug`, `/admin`, `/test` endpoints active in production — attacker accesses internal state.
 

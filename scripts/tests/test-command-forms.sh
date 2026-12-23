@@ -68,7 +68,9 @@
 #       Q47 and the scope confirmations are still asked again for a reused one; that a mode only an older run
 #       directory's intake.md §8 or ledger header records is written to the exec-mode file the runners read (in
 #       respond's and hunt's wrapped steps too, each read as one line); how the resume prompt is answered, and
-#       that a resumed invocation keeps the user's --strict.
+#       that a resumed invocation keeps the user's --strict; that the command, not a subagent, writes the report,
+#       and a reviewer agent keeps its own file under a name Claude Code does not refuse from a subagent; and that
+#       both engineer agents build natively, with the runner's note, when no mode was handed over.
 #       Every command that starts agents keeps them in the foreground and resumes in the turn an agent's result
 #       arrives in; wording that asked Q46 again, called isolated recommended, copied an earlier run's mode
 #       forward, wrote only native, or passed the file's mode as run.sh --mode, stays gone (the GONE list); and
@@ -1234,6 +1236,8 @@ QUESTIONS.md	Asked once, at intake; nothing asks it again later.
 QUESTIONS.md	for this and every later audit in this directory, until you delete the `strict` files
 agents/poc-engineer.md	When the command handed you `isolated`, pass `--mode isolated`, so a run whose recorded mode has since become less strict stops; with `native`, pass no `--mode`
 agents/patch-engineer.md	adding `--mode isolated` when the command handed you `isolated`, as `poc-engineer` does
+agents/poc-engineer.md	With no mode handed to you, pass no `--mode`: with nothing recorded, `run.sh` builds natively
+agents/patch-engineer.md	With no mode handed to you, pass no `--mode`: with nothing recorded, `target.sh` and `run.sh` build natively
 commands/intake.md	so the report states the mode their `>> execution mode:` line shows
 scripts/runner/probe.sh	0) printf 'isolation: none of the credentials the self-check reads is readable\n' ;;
 agents/poc-engineer.md	!= 'isolation: none of the credentials the self-check reads is readable' ]; then
@@ -1261,10 +1265,19 @@ commands/quick-scan.md	Keep finding text, counts and paths out of the reply (Rul
 commands/diff-audit.md	Write `audit_<n>/PR-REPORT.md` from `${CLAUDE_PLUGIN_ROOT}/templates/pr-report.md`
 commands/quick-scan.md	Write `audit_<n>/QUICK-SCAN.md` from `${CLAUDE_PLUGIN_ROOT}/templates/pr-report.md`
 commands/deep-review.md	`audit_<n>/DEEP-REVIEW-<unit>.md`, from `${CLAUDE_PLUGIN_ROOT}/templates/pr-report.md`
+agents/audit-reporter.md	Return the whole report as text, as your final response, and write no file
+commands/audit.md	Write `audit_<n>/REPORT.md` yourself, with the Write tool, from the text `auditor:audit-reporter` returned
+commands/audit-cycle.md	Write `audit_<n>/REPORT.md` (the deliverable) yourself, with the Write tool, from the text `auditor:audit-reporter` returned
+commands/audit-assist.md	Write `audit_<n>/REPORT.md` yourself, with the Write tool, from the text `auditor:audit-reporter` returned
+commands/re-audit.md	it returns the document as text, and you write the file
+agents/vuln-hunter.md	write `audit_<n>/findings/vuln-hunter.md` with the Write tool
+agents/economic-analyst.md	write `audit_<n>/findings/economic-analyst.md` with the Write tool
+agents/peer-reviewer.md	write `audit_<n>/findings/peer-reviewer.md` with the Write tool
+agents/context-builder.md	Name an overview of them `overview.md`
 commands/quick-scan.md	Read `${CLAUDE_PLUGIN_ROOT}/references/depth-scope.md` and `${CLAUDE_PLUGIN_ROOT}/known-vectors/INDEX.md` with the Read tool
 commands/quick-scan.md	select the checklist sections of its §2 and the vector rows of its §3, exactly as those tables say: none is chosen by judgment
 commands/quick-scan.md	The DevOps and supply-chain rows apply to every repository.
-docs/ci.md	That is at most 62 sections, about 105 KB, for a change that touches every kind of file, and at most 39 for a change to on-chain program source alone
+docs/ci.md	That is at most 63 sections, about 109 KB, for a change that touches every kind of file, and at most 40 for a change to on-chain program source alone
 commands/quick-scan.md	Write the selection to `audit_<n>/scope.md`, in the form of its §9, with the Write tool, before you read any checklist section or vector file.
 commands/quick-scan.md	each section with the Read tool from its `## ` heading to the next one: at its start line, with its line count as the limit, or, when that line is not the heading, from the line Grep finds the heading on to the next `## `; and each vector file, `${CLAUDE_PLUGIN_ROOT}/known-vectors/<its file>`, whole, with no line limit
 commands/diff-audit.md	each section with the Read tool from its `## ` heading to the next one: at its start line, with its line count as the limit, or, when that line is not the heading, from the line Grep finds the heading on to the next `## `; and each vector file
@@ -1447,6 +1460,8 @@ done <<'GONE'
 commands/re-audit.md	write the mode recorded at intake into
 agents/poc-engineer.md	--mode <the mode the command handed you>
 agents/patch-engineer.md	--mode <the mode the command hands you>
+agents/patch-engineer.md	with the blocker "no execution mode recorded"
+agents/audit-reporter.md	Write `audit_<n>/REPORT.md` with the Write tool
 commands/patch.md	auditor:patch --resume 3
 commands/poc.md	naming `<R>` (a non-interactive run is native
 commands/patch.md	naming `<R>` (a non-interactive run is native

@@ -1,6 +1,6 @@
 ---
 name: auditor-skill
-description: "Security auditor for on-chain Solana programs, and full-stack security review in any programming language. USE FOR: auditing Solana/Anchor programs, reviewing smart contract security, checking for vulnerabilities (missing signers, unchecked accounts, arithmetic overflow, CPI attacks, PDA confusion, type cosplay, reinitialization, flash loan exploits, MEV, governance backdoors, timelock bypass), auditing TypeScript/Python/Go/Java/Ruby/PHP/any language, backend/frontend code review, supply chain safety, CI/CD and GitHub Actions workflow security (comment-triggered commands, pull_request_target / workflow_run pwn requests, AI agents in CI), operational security (multisig, upgrade authority, deploy process), formal verification and testing quality, logging/monitoring/incident response, post-incident threat hunting and incident workup from transaction history and program logs (/auditor:hunt, /auditor:respond), data privacy/GDPR/SOC2 compliance, change management, penetration testing methodology, AI/ML security, generating audit reports, running full repository audits. Severity 1-10 scale, 20 checklists with 1479 individual verification items, plus 144 known attack vectors, file-by-file execution, item-by-item verdicts. DO NOT USE FOR: writing new features, general coding, non-security reviews."
+description: "Security auditor for on-chain Solana programs, and full-stack security review in any programming language. USE FOR: auditing Solana/Anchor programs, reviewing smart contract security, checking for vulnerabilities (missing signers, unchecked accounts, arithmetic overflow, CPI attacks, PDA confusion, type cosplay, reinitialization, flash loan exploits, MEV, governance backdoors, timelock bypass), auditing TypeScript/Python/Go/Java/Ruby/PHP/any language, backend/frontend code review, supply chain safety, CI/CD and GitHub Actions workflow security (comment-triggered commands, pull_request_target / workflow_run pwn requests, AI agents in CI), operational security (multisig, upgrade authority, deploy process), formal verification and testing quality, logging/monitoring/incident response, post-incident threat hunting and incident workup from transaction history and program logs (/auditor:hunt, /auditor:respond), data privacy/GDPR/SOC2 compliance, change management, penetration testing methodology, AI/ML security, generating audit reports, running full repository audits. Severity 1-10 scale, 20 checklists with 1485 individual verification items, plus 145 known attack vectors, file-by-file execution, item-by-item verdicts. DO NOT USE FOR: writing new features, general coding, non-security reviews."
 allowed-tools:
   - Read
   - Grep
@@ -27,7 +27,7 @@ allowed-tools:
 # auditor-skill — Multi-Language Security Audit Skill
 
 > **Version:** 7.7\
-> **Items:** 1,479 across 20 checklists (+ 144 known vectors)\
+> **Items:** 1,485 across 20 checklists (+ 145 known vectors)\
 > **Languages:** Rust, TypeScript, Python, Go, Java, Ruby, PHP, + any via general checklist  
 > **Severity:** 1–10 numeric scale  
 > **Methodology drawn from:** CertiK (crypto audit), EY/SOC 2/COBIT (traditional IT audit), OWASP Top 10:2025  
@@ -90,7 +90,7 @@ Quick and CI (`/auditor:quick-scan`, `/auditor:diff-audit`) take a smaller decla
 | `references/methodologies/lending.md` | `obligation` · `reserve` · `liquidation_threshold` · `borrow_index` · `ltv` |
 | `references/methodologies/perps.md` | `funding_rate` · `mark_price` · `open_interest` · `maintenance_margin` · `vamm` |
 | `references/methodologies/oracles.md` | `pyth` · `switchboard` · `PriceUpdateV2` · `PullFeed` · `confidence` |
-| `references/methodologies/stablecoin.md` | `collateral_ratio` · `psm` · `cdp` · `debt_ceiling` · `redeem` · `peg` |
+| `references/methodologies/stablecoin.md` | `collateral_ratio` · `psm` · `cdp` · `debt_ceiling` · `redeem` · `peg` · `stability_pool` |
 | `references/methodologies/liquid-staking.md` | `stake_pool` · `validator_list` · `exchange_rate` · `staker` · `withdrawer` · `restak` |
 | `references/methodologies/governance.md` | `spl-governance` · `realm` · `proposal` · `vote_record` · `voter_weight` · `vsr` |
 | `references/methodologies/bridges.md` | `guardian` · `vaa` · `post_vaa` · `verify_signatures` · `emitter` · `sequence` · `lz_receive` · `ism` · `attestation` |
@@ -148,7 +148,7 @@ Incidents use their own urgency vocabulary (immediate / urgent / routine, [refer
 Repositories can be 10 files or 10,000 files. The auditor reads files **one at a time**, never guesses, and saves checkpoints between chunks. See [OUTPUT-RULES.md](OUTPUT-RULES.md) Rule 3.
 
 ### 2. Every Item Gets a Verdict
-All in-scope checklist items (up to 1,479) and all in-scope known vectors (up to 144) appear in the report with explicit verdicts. Nothing is silently skipped. See [OUTPUT-RULES.md](OUTPUT-RULES.md) Rule 4.
+All in-scope checklist items (up to 1,485) and all in-scope known vectors (up to 145) appear in the report with explicit verdicts. Nothing is silently skipped. See [OUTPUT-RULES.md](OUTPUT-RULES.md) Rule 4.
 
 ### 3. Executive Summary First
 Every report starts with a plain-language summary: what was audited, what was found, whether it's safe to deploy. See [OUTPUT-RULES.md](OUTPUT-RULES.md) Rule 2.
@@ -241,7 +241,7 @@ An auditor talks itself out of real findings with lines like these. Treat each a
 | 03 | Arithmetic Safety | 63 | On-chain | [03-program-arithmetic-safety.md](checklists/03-program-arithmetic-safety.md) |
 | 04 | CPI & PDA Safety | 70 | On-chain | [04-program-cpi-pda.md](checklists/04-program-cpi-pda.md) |
 | 05 | State Machine & Lifecycle | 74 | On-chain | [05-program-state-machine.md](checklists/05-program-state-machine.md) |
-| 06 | Economic & Logic Attacks | 94 | On-chain | [06-program-economic-logic.md](checklists/06-program-economic-logic.md) |
+| 06 | Economic & Logic Attacks | 100 | On-chain | [06-program-economic-logic.md](checklists/06-program-economic-logic.md) |
 | 07 | OpSec & Governance | 89 | Operations | [07-program-opsec-governance.md](checklists/07-program-opsec-governance.md) |
 | 08 | TypeScript Safety | 64 | Off-chain | [08-typescript-safety.md](checklists/08-typescript-safety.md) |
 | 09 | Backend Security | 133 | Off-chain | [09-backend-security.md](checklists/09-backend-security.md) |
@@ -256,7 +256,7 @@ An auditor talks itself out of real findings with lines like these. Treat each a
 | 18 | Privacy, Compliance & Change Mgmt | 60 | Universal | [18-privacy-compliance-change-management.md](checklists/18-privacy-compliance-change-management.md) |
 | 19 | AI Agent Security (Solana × AI) | 39 | AI / Agent | [19-ai-agent-security.md](checklists/19-ai-agent-security.md) |
 | 20 | Rust Off-Chain Services | 23 | Off-chain | [20-rust-offchain-services.md](checklists/20-rust-offchain-services.md) |
-| | **Total** | **1,479** | | |
+| | **Total** | **1,485** | | |
 
 ---
 

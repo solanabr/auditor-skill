@@ -106,7 +106,7 @@
 | 03 | Arithmetic Safety | 63 | | | | | % |
 | 04 | CPI & PDA | 70 | | | | | % |
 | 05 | State Machine | 74 | | | | | % |
-| 06 | Economic & Logic | 94 | | | | | % |
+| 06 | Economic & Logic | 100 | | | | | % |
 | 07 | OpSec & Governance | 89 | | | | | % |
 | 08 | TypeScript Safety | 64 | | | | | % |
 | 09 | Backend Security | 133 | | | | | % |
@@ -121,7 +121,7 @@
 | 18 | Privacy, Compliance & Change Mgmt | 60 | | | | | % |
 | 19 | AI Agent Security | 39 | | | | | % |
 | 20 | Rust Off-Chain Services | 23 | | | | | % |
-| | **Total** | **1479** | | | | | **%** |
+| | **Total** | **1485** | | | | | **%** |
 
 > Note: Only applicable checklists are counted in totals. Non-applicable checklists are excluded entirely.
 
@@ -239,7 +239,7 @@
 
 ```
 [PASS]      ECON-001: {reason}
-...through ECON-094
+...through ECON-100
 ```
 
 ### Checklist 07 — OpSec & Governance
@@ -340,7 +340,7 @@
 ...through RS-023
 ```
 
-### Known Vectors Results (KV-001..KV-144)
+### Known Vectors Results (KV-001..KV-145)
 
 ```
 [PASS]      KV-001: {reason}
@@ -348,7 +348,7 @@
               File: {path:line}
               Impact: {what can go wrong}
               Fix: {what to change}
-...through KV-144
+...through KV-145
 ```
 
 ---
@@ -370,7 +370,7 @@
 
 | Metric | Value |
 |--------|-------|
-| Total known vectors | 144 |
+| Total known vectors | 145 |
 | PASS | <!-- N --> |
 | FAIL | <!-- N --> |
 | PARTIAL | <!-- N --> |

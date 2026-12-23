@@ -24,6 +24,7 @@ Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{seve
 - [ ] **GL-010**: No deserialization of untrusted data without validation (Java ObjectInputStream, PHP unserialize, Python pickle, Ruby Marshal)
 - [ ] **GL-011**: HTTP request bodies validated against a schema before processing
 - [ ] **GL-012**: Content-Type header validated on incoming requests
+- [ ] **GL-087**: No prototype pollution — user input not used as dynamic property key (`obj[userKey] = value`) without `__proto__`/`constructor` check
 
 ## 15.2 — Authentication & Session (All Web Frameworks)
 
@@ -92,6 +93,7 @@ Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{seve
 - [ ] **GL-060**: WebSocket connections authenticated and rate-limited
 - [ ] **GL-061**: Outbound HTTP requests validate response (don't trust external API blindly)
 - [ ] **GL-062**: DNS rebinding protection if applicable (validate Host header)
+- [ ] **GL-088**: No user-controlled values in HTTP response headers — strip newlines and control characters (header injection / response splitting)
 
 ## 15.8 — Infrastructure & Configuration
 
@@ -129,8 +131,6 @@ Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{seve
 - [ ] **GL-084**: `display_errors = Off` in production
 - [ ] **GL-085**: PDO with prepared statements — no `mysql_query()` or string concatenation
 - [ ] **GL-086**: `htmlspecialchars()` used on all output — XSS prevention
-- [ ] **GL-087**: No prototype pollution — user input not used as dynamic property key (`obj[userKey] = value`) without `__proto__`/`constructor` check
-- [ ] **GL-088**: No user-controlled values in HTTP response headers — strip newlines and control characters (header injection / response splitting)
 
 ---
 
@@ -138,6 +138,6 @@ Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{seve
 
 1. **Identify languages** in the target repository
 2. **Skip N/A sections** — mark entire subsections N/A if the language doesn't apply
-3. **Apply GL-001 through GL-070** to every language found
-4. **Apply language-specific sections** (GL-071+) only for matching languages
+3. **Apply GL-001 through GL-070, GL-087 and GL-088** (§15.1 to §15.8) to every language found
+4. **Apply language-specific sections** (§15.9, GL-071 through GL-086) only for matching languages
 5. If a language has a **dedicated checklist** (08-TypeScript, 14-Python), use that instead — don't double-check

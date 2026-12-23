@@ -37,8 +37,9 @@
 # cargo-build-sbf first on PATH (Anchor 1.2 asks for v1.57). A build that then finds no core crate for its
 # target stops (exit 3) and names TOOLS_VERSION.
 #
-# The mode is the stricter of <R>/exec-mode (one word, none, isolated or native, written when the human
-# answers Q46), AUDITOR_EXEC_MODE and strict mode (OUTPUT-RULES.md Rule 11f), which counts as isolated: none,
+# The mode is the stricter of <R>/exec-mode (one word, none, isolated or native: the human's answer to Q46 at
+# intake, or the native /auditor:intake --auto records, so a native there need not be the human's choice),
+# AUDITOR_EXEC_MODE and strict mode (OUTPUT-RULES.md Rule 11f), which counts as isolated: none,
 # then isolated, then native. With none of them it is native, and a note says so. With none, or with a
 # --mode that names another mode, target.sh stops (exit 3) before it copies anything. In isolated mode the
 # credential self-check of scripts/lib/isolation.sh runs first: something it reads that is readable, or a
@@ -399,7 +400,7 @@ case "$R" in
     case "$PATCH_REL" in */INC-*.patch) inc=${PATCH_REL##*/}; inc=${inc%.patch} ;; esac
     json=$R/INCIDENTS.json
     command -v python3 >/dev/null 2>&1 ||
-      blocker "python3 is not on PATH, so target.sh cannot read the root_cause_class in $json (OUTPUT-RULES.md Rule 11a) — nothing was copied or built."
+      blocker "python3 is not on PATH, so target.sh cannot tell whether $R holds an INCIDENTS.json, or read the root_cause_class one records (OUTPUT-RULES.md Rule 11a) — nothing was copied or built."
     if [ -n "$inc" ]; then
       incident_class "$inc"
       echo ">> incident $inc: root_cause_class $cls ($json)"

@@ -2,7 +2,7 @@
 
 > **Load when:** a price-pegged synthetic token is minted/redeemed — grep markers:
 > `collateral_ratio`, `collateral_value`, `psm`, `cdp`, `debt_ceiling`, `redeem`,
-> `peg`, `mint_to`, `burn`, `reserve`, `issued`, `stable`.
+> `peg`, `mint_to`, `burn`, `reserve`, `issued`, `stable`, `stability_pool`.
 >
 > **Purpose:** What to verify when a program issues and redeems a pegged token. The
 > unifying surface is **mint authority** — every path that ends in `mint_to` is a
@@ -289,6 +289,46 @@ grep -rn -E "bridge|attest|proof|reserve|wrapped|message" programs/
 
 ---
 
+## 12. Two-token designs on LST collateral — one rate, a gate on every path, a capped stability pool
+
+Some stablecoins split one collateral pool between a stable token and a leveraged token that takes
+the pool's volatility, and back both with liquid staking tokens. The stable side is solvent while
+`collateral_ratio = collateral_value / stable_supply` stays above its threshold; the leveraged
+token is worth `(collateral_value - stable_supply) / leveraged_supply`. A stability pool of stable
+deposits absorbs losses, or converts into the leveraged token, when the ratio falls.
+
+`collateral_value` is a SOL price times an LST exchange rate, so every number above moves with that
+rate. Hylo (2026-12-11, KV-145) read it from the stake pool in one instruction and from a field
+stored once per epoch in others. A donation to the pool's reserve moved the live rate about 13%,
+the swap paid out at the live rate and booked at the stored one, and the stability pool was charged
+the difference: 9,863,670 hyUSD in 11 transactions.
+
+```rust
+// FAIL — pays at the live rate, books at the stored one; the pool pays the gap.
+let out = lst_in.to_usd(stake_pool.live_rate()?, sol_usd)?;
+let booked = lst_in.to_usd(header.stored_rate, sol_usd)?;     // "fresh": header.epoch == clock.epoch
+stability_pool.absorb_loss(out.checked_sub(booked)?)?;
+
+// PASS — one rate, held in a band against the last accepted one, for both sides.
+let rate = header.accept_rate(stake_pool.live_rate()?, clock.slot)?;  // Err outside the band
+let out = lst_in.to_usd(rate, sol_usd)?;                              // booked at the same rate
+```
+
+**Auditor check**
+- PASS: one accepted rate per collateral, used by mint, redeem, convert, swap and rebalance alike;
+  a rate change beyond what staking rewards explain rejects the instruction; each path checks the
+  collateral ratio after the operation; losses charged to the stability pool are capped, and its
+  share price includes a pending loss before anyone enters or leaves.
+- FAIL: two rates for one token; a stored rate accepted because it carries the current epoch; a path
+  that skips the ratio check or runs it on the state before the operation; a stability pool any
+  trader can make pay. Cross-link `checklists/06` §6.18 (ECON-095..100).
+
+```
+grep -rn -iE "stake_pool|pool_token_supply|price_sol|lst_|levercoin|leverage|collateral_ratio|stability_pool|absorb_loss" programs/
+```
+
+---
+
 ## Stablecoin checklist (fast pass)
 
 - [ ] `collateral_value_conservative >= issued` on mint and after every withdrawal; yield collateral valued at redemption floor (§1)
@@ -302,4 +342,5 @@ grep -rn -E "bridge|attest|proof|reserve|wrapped|message" programs/
 - [ ] Pause halts mint/borrow, keeps repay/liquidate/redeem open (§9)
 - [ ] Mint authority is a program PDA only; `mint_to` PDA-signed (§10)
 - [ ] Bridged variants: mint gated on verified proof + reserve attestation (§11)
+- [ ] LST collateral: one banded rate on every path; ratio checked after each operation; stability-pool losses capped (Hylo, §12)
 - [ ] Every price path (mint/redeem/liquidate) passes `references/methodologies/oracles.md`

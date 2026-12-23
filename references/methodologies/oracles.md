@@ -262,9 +262,10 @@ grep -rn -E "clock\.key\(\)|sysvar::clock::ID" programs/   # is the passed clock
 ## 11. Thin-market / derivative pricing — underlying, never spot
 
 Any asset that is collateralizable, marginable, or borrowable against, whose external
-market depth is thin, must be priced via TWAP or `max(spot, TWAP)` for collateral (and
-`min(spot, TWAP)` for debt) — never spot alone. This is the Mango lesson: pushing a
-low-liquidity spot/vAMM mark and borrowing against it is cheap.
+market depth is thin, must be priced via TWAP or `min(spot, TWAP)` for collateral (and
+`max(spot, TWAP)` for debt) — never spot alone. This is the Mango lesson: pushing a
+low-liquidity spot/vAMM mark and borrowing against it is cheap. With the two sides swapped,
+the pushed spot is the price the collateral gets.
 
 Related and stricter: **LP tokens, LST/derivative tokens, and vault shares must be priced
 from their underlying reserves, never from a spot market for the wrapper.** A flash loan
@@ -273,11 +274,12 @@ supply)`. Redemption math especially must never consume a price that is itself a
 of the position being closed.
 
 **Auditor check**
-- PASS: thin-market collateral uses TWAP or conservative `max/min(spot, TWAP)`; LP/LST/share
+- PASS: thin-market collateral uses TWAP or conservative `min/max(spot, TWAP)`; LP/LST/share
   prices derive from underlying reserves; redemption price is independent of the redeemer's
   own transaction.
-- FAIL: spot-only pricing on a thin or collateralizable asset; an LP/derivative priced off
-  a swappable spot; a redemption curve that reads the same spot the user just moved.
+- FAIL: spot-only pricing on a thin or collateralizable asset; collateral at the higher of
+  spot and TWAP, or debt at the lower; an LP/derivative priced off a swappable spot; a redemption
+  curve that reads the same spot the user just moved.
 
 ```
 grep -rn -E "spot|twap|TWAP|lp_.*price|share.*price|reserve" programs/
@@ -288,7 +290,7 @@ grep -rn -E "spot|twap|TWAP|lp_.*price|share.*price|reserve" programs/
 ## 12. Cross-protocol oracle inheritance / contagion
 
 A protocol that accepts *another protocol's* token (LP token, LST, vault share) as
-collateral inherits **that protocol's entire oracle pipeline** — and its solvency. Two
+collateral inherits **that protocol's entire oracle pipeline** — and its solvency. Three
 concerns:
 
 - **Inherited oracle risk:** if protocol B's NAV/price feed is weak (fails §1–§11 under B's
@@ -297,6 +299,9 @@ concerns:
 - **Solvency contagion:** if the accepted token's backing lives in B, then B's worst day is
   yours — B's insolvency de-values the collateral in the same window (the counterparty-as-oracle
   failure). Listing must account for B's failure mode, not assume B stays solvent.
+- **An LST's exchange rate is a price input too:** its age, its source, and whether the caller can move
+  it with a donation need the same checks as a feed's (Hylo, KV-145; `checklists/06` §6.18;
+  `references/methodologies/stablecoin.md` §12).
 
 **Auditor check**
 - PASS: every accepted third-party asset has its oracle path validated under the issuer's
