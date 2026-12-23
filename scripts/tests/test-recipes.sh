@@ -900,22 +900,26 @@ PROSE = [
     ("references/detection-response/README.md", "`GIT_NO_LAZY_FETCH=1 git clone --no-local <checkout> <scratch copy>` and read with"),
     ("references/detection-response/README.md", "`GIT_NO_LAZY_FETCH=1 git -C <scratch copy> --no-pager -c core.fsmonitor=false -c log.showSignature=false show --no-textconv --no-ext-diff <rev>:<path>`,"),
 ]
-def bare(line):  # the line without its comment, and with each quoted string emptied
+def bare(line):  # the line without its comment, and with each quoted string emptied; '\'' opens no string at its \'
     out, q, esc = [], None, False
     for i, ch in enumerate(line):
         if q == '"' and esc: esc = False
         elif q == '"' and ch == "\\": esc = True
         elif q:
             if ch == q: q = None; out.append(ch)
+        elif esc: esc = False; out.append(ch)
+        elif ch == "\\": esc = True; out.append(ch)
         elif ch in "'\"": q = ch; out.append(ch)
         elif ch == "#" and (i == 0 or line[i - 1] in " \t"): break
         else: out.append(ch)
     return "".join(out)
 def uncomment(line):
-    q = None
+    q, esc = None, False
     for i, ch in enumerate(line):
         if q:
             if ch == q: q = None
+        elif esc: esc = False
+        elif ch == "\\": esc = True
         elif ch in "'\"": q = ch
         elif ch == "#" and (i == 0 or line[i - 1] in " \t"): return line[:i]
     return line
@@ -975,13 +979,15 @@ SEDI = re.compile(r"\bsed\s+(?:-\S+\s+)*-\S*i")
 FINDX = re.compile(r"\bfind\s.*-(?:exec|delete|ok)\b")
 ASKS = re.compile(r"asks? for approval", re.I)
 SHELL = {"", "bash", "sh", "shell", "console", "zsh"}
-def bare(line):  # the line without its comment, and with each quoted string emptied
+def bare(line):  # the line without its comment, and with each quoted string emptied; '\'' opens no string at its \'
     out, q, esc = [], None, False
     for i, ch in enumerate(line):
         if q == '"' and esc: esc = False
         elif q == '"' and ch == "\\": esc = True
         elif q:
             if ch == q: q = None; out.append(ch)
+        elif esc: esc = False; out.append(ch)
+        elif ch == "\\": esc = True; out.append(ch)
         elif ch in "'\"": q = ch; out.append(ch)
         elif ch == "#" and (i == 0 or line[i - 1] in " \t"): break
         else: out.append(ch)
