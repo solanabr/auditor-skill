@@ -277,14 +277,16 @@ CLAUDE_LIMIT = 16 << 20
 # What json.loads skips between tokens; the characters of a string as json.loads takes them, plain ones and
 # escapes; what can follow a number where the text read so far ends and still be part of it; a run of strings,
 # numbers and literals in an array, each with the comma after it, as json.loads takes them (an integer with no
-# more digits than int() takes), the string unrolled so that a run that ends otherwise backtracks in linear time,
-# and at most 1000 of them, as the regular expression keeps what it would need to go back on for each.
+# more digits than int() takes), the string unrolled so that a run that ends otherwise backtracks in linear time.
+# The regular expression keeps what it would need to go back on for each repeat, more than 100 bytes for each
+# escape, so the repeats are bounded: at most 1000 in one match of JSON_STRING (skip matches on from there), and
+# in a run at most 1000 values, whose strings hold at most 16 escapes each (value reads one with more).
 JSON_SPACE = re.compile(r"[ \t\n\r]*")
-JSON_STRING = re.compile(r"(?:[^\"\\\x00-\x1f]+|\\[\"\\/bfnrt]|\\u[0-9a-fA-F]{4})*")
+JSON_STRING = re.compile(r"(?:[^\"\\\x00-\x1f]+|\\[\"\\/bfnrt]|\\u[0-9a-fA-F]{4}){0,1000}")
 NUMBER_TAIL = re.compile(r"[0-9.eE+-]*")
 INT_DIGITS = getattr(sys, "get_int_max_str_digits", lambda: 0)()
 JSON_SCALARS = re.compile(
-    r"(?:[ \t\n\r]*(?:\"[^\"\\\x00-\x1f]*(?:\\(?:[\"\\/bfnrt]|u[0-9a-fA-F]{4})[^\"\\\x00-\x1f]*)*\""
+    r"(?:[ \t\n\r]*(?:\"[^\"\\\x00-\x1f]*(?:\\(?:[\"\\/bfnrt]|u[0-9a-fA-F]{4})[^\"\\\x00-\x1f]*){0,16}\""
     r"|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+(?:[eE][-+]?[0-9]+)?|[eE][-+]?[0-9]+)"
     r"|-?(?:0|[1-9][0-9]" + ("{0,%d}" % (INT_DIGITS - 1) if INT_DIGITS else "*") + r")|true|false|null|NaN|-?Infinity)"
     r"[ \t\n\r]*,){1,1000}")
@@ -806,7 +808,11 @@ def claude_stream(data, fd):
         nonlocal at
         at += 1
         while True:
-            at = JSON_STRING.match(text, at).end()
+            after = JSON_STRING.match(text, at).end()
+            if after > at:
+                # One match takes a bounded part of the string: match again until it moves no further.
+                at = after
+                continue
             # An escape may be cut where the text read so far ends.
             if len(text) - at < 6 and more():
                 continue
@@ -871,7 +877,8 @@ def claude_stream(data, fd):
             return False
         while True:
             while not args:
-                # Strings, numbers and literals in such an array count for nothing; runs of them are passed at once.
+                # Strings, numbers and literals in such an array count for nothing; runs of them are passed at once,
+                # up to a string with more escapes than JSON_SCALARS takes, which value reads.
                 run = JSON_SCALARS.match(text, at)
                 if not run:
                     break

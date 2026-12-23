@@ -45,8 +45,10 @@ Building this crate runs code — dependency build scripts and proc-macros, then
 tests — so every run names the execution mode it runs in (`OUTPUT-RULES.md` Rule
 11a): `isolated` inside a container, VM or sandbox with no keys mounted, or `native`
 on this machine, which the report then states. `run.sh` takes the stricter of
-`AUDITOR_EXEC_MODE`, `<R>/exec-mode` (the one word recorded when the human answered:
-`none`, `isolated` or `native`) and strict mode (Rule 11f), which counts as
+`AUDITOR_EXEC_MODE`, `<R>/exec-mode` (one word, `none`, `isolated` or `native`: the
+human's answer to `QUESTIONS.md` Q46 at intake, or the `native` that
+`/auditor:intake --auto` records, so a `native` there need not be the human's choice)
+and strict mode (Rule 11f), which counts as
 `isolated`; `none` is the strictest. When none of them says anything, it runs
 natively and a `>> note:` line says so. The installation's copy reads the `exec-mode`
 of every run directory its arguments name, and strict mode from `AUDITOR_STRICT` and
