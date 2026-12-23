@@ -200,29 +200,31 @@ grep -rn -E "repay|CdpState|Closed|close|liquidate|dust|MIN_POSITION" programs/
 
 ---
 
-## 8. Fee rounding direction — mint UP, burn DOWN
+## 8. Rounding direction — fees UP, payouts DOWN
 
-Rounding always favors the **protocol**, never the user. Mint fee rounds **up** (user pays
-at least fair); burn fee rounds **down** (user receives at most fair). A 1-lamport error the
-wrong way, repeated across supply, is a free-stable primitive.
+Rounding always favors the **protocol**, never the user. A fee rounds **up** on mint and on
+burn (user pays at least fair); the amount minted or paid out rounds **down** (user receives at
+most fair). A burn fee that rounds down does the opposite: it is taken out of the payout, so a
+smaller fee pays the user more. A 1-lamport error the wrong way, repeated across supply, is a
+free-stable primitive.
 
 ```rust
-// FAIL — mint fee floors, burn fee ceils. Both favor the user.
-fn mint_fee(a: u64, bps: u64) -> u64 { a * bps / 10_000 }            // floor — wrong
-fn burn_fee(a: u64, bps: u64) -> u64 { (a * bps + 9_999) / 10_000 }  // ceil  — wrong
+// FAIL — the fee floors, on mint or on burn. Both favor the user.
+fn fee(a: u64, bps: u64) -> u64 { a * bps / 10_000 }                 // floor — wrong
 
-// PASS — mint ceils, burn floors, checked throughout.
-fn mint_fee(a: u64, bps: u64) -> Result<u64> {
-    Ok(a.checked_mul(bps)?.checked_add(9_999)?  / 10_000)            // ceil
+// PASS — the fee ceils on both, and the payout is what is left, checked throughout.
+fn fee(a: u64, bps: u64) -> Option<u64> {
+    Some(a.checked_mul(bps)?.checked_add(9_999)? / 10_000)           // ceil
 }
-fn burn_fee(a: u64, bps: u64) -> Result<u64> {
-    Ok(a.checked_mul(bps)? / 10_000)                                 // floor
+fn payout(a: u64, bps: u64) -> Option<u64> {
+    a.checked_sub(fee(a, bps)?)                                      // rounds down
 }
 ```
 
 **Auditor check**
-- PASS: mint/issuance fee rounds up, burn/redeem fee rounds down, both with checked math.
-- FAIL: either direction favors the user, or unchecked `*`/`/`. Cross-link `checklists/03`.
+- PASS: mint/issuance and burn/redeem fees round up, amounts minted or paid out round down, all
+  with checked math.
+- FAIL: any of these rounds in the user's favor, or unchecked `*`/`/`. Cross-link `checklists/03`.
 
 ```
 grep -rn -E "fee|_bps|9_999|round|ceil|floor|/ 10_000" programs/
@@ -298,7 +300,7 @@ grep -rn -E "bridge|attest|proof|reserve|wrapped|message" programs/
 - [ ] Redemption has a hard floor and a price the redeemer cannot move in-tx (Nirvana, §5)
 - [ ] Per-tx and per-block redemption caps (§6)
 - [ ] Repay-in-full and liquidate-to-zero mark the account closed; no sub-dust positions (§7)
-- [ ] Mint fee rounds up, burn fee rounds down, checked math (§8)
+- [ ] Mint and burn fees round up, payouts round down, checked math (§8)
 - [ ] Pause halts mint/borrow, keeps repay/liquidate/redeem open (§9)
 - [ ] Mint authority is a program PDA only; `mint_to` PDA-signed (§10)
 - [ ] Bridged variants: mint gated on verified proof + reserve attestation (§11)
