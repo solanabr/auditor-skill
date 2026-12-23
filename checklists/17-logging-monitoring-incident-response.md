@@ -25,7 +25,7 @@
 | LM-011 | Event/log schemas are documented and versioned — breaking changes are tracked | 3 |
 | LM-012 | Log entries are structured (JSON) not free-text — parseable by automated systems | 3 |
 | LM-013 | Events are not emitted for operations that did NOT actually change state (no misleading events) | 4 |
-| LM-014 | On-chain events use indexed fields for efficient querying (e.g. fund address, manager) | 3 |
+| LM-014 | On-chain events use indexed fields for efficient querying (e.g. the vault or pool address, the authority, the user) | 3 |
 | LM-063 | Off-chain consumers of on-chain data (indexers, bridges, relayers, oracles) verify against **finalized on-chain state** and bind to transaction **success** — they do NOT trust emitted program logs / `emit!` events / inner-instruction data as authoritative (forgeable via self-CPI or reverting-tx log emission) (see KV-122) | 7 |
 
 ---

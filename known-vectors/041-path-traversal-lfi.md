@@ -14,7 +14,7 @@ User sends `../../../etc/passwd` — reads arbitrary files from server.
 
 **Step 1: Find all file read operations**
 ```
-grep -rn --include="*.ts" -E "readFile|readFileSync|createReadStream|readdir|stat\(" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -E "readFile|readFileSync|createReadStream|readdir|stat\(" .
 ```
 - Record: Every file operation
 
@@ -28,21 +28,21 @@ grep -rn --include="*.ts" -E "readFile|readFileSync|createReadStream|readdir|sta
 
 **Step 3: Check for path normalization**
 ```
-grep -rn --include="*.ts" -iE "path\.resolve\|path\.normalize\|path\.join" apps/backend/ | grep -i "req\.\|user\.\|input"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "path\.resolve\|path\.normalize\|path\.join" . | grep -i "req\.\|user\.\|input"
 ```
 - ✅ PASS: `path.resolve()` used with base directory check before any user input in path
 - ❌ FAIL: `path.join('/base', userInput)` without verifying result stays inside /base
 
 **Step 4: Check for traversal character filtering**
 ```
-grep -rn --include="*.ts" "\.\.\/" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "\.\.\/" .
 ```
 - ✅ PASS: User input is validated to not contain `..`, `/`, or `\` before use in path
 - ❌ FAIL: No traversal character filtering
 
 **Step 5: Check static file serving**
 ```
-grep -rn --include="*.ts" "express\.static\|serveStatic" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "express\.static\|serveStatic" .
 ```
 - ✅ PASS: Static files served from explicit directory with express.static (built-in traversal protection)
 - ❌ FAIL: Custom file serving without traversal protection

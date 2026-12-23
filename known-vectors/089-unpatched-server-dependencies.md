@@ -26,17 +26,23 @@ case "$SCRATCH/" in "$(pwd -P)"/*) SCRATCH= ;; esac     # never inside the worki
 if [ -z "$SCRATCH" ] || [ ! -d "$SCRATCH" ]; then
   echo "OUTCOME: no scratch copy (check TMPDIR)"
 else
-  mkdir -p "$SCRATCH/backend" "$SCRATCH/web"
-  cp apps/backend/package.json apps/backend/package-lock.json "$SCRATCH/backend/"
-  cp apps/web/package.json apps/web/package-lock.json "$SCRATCH/web/"
-  (cd "$SCRATCH/backend" && npm audit --omit=dev)
-  (cd "$SCRATCH/web" && npm audit --omit=dev)
+  # every package.json with a package-lock.json next to it, each copied to a numbered directory of its own
+  n=0
+  find . \( -name node_modules -o -name dist -o -name target \) -prune -o -type f -name package-lock.json -print |
+  while IFS= read -r lock; do
+    dir=$(dirname "$lock"); [ -f "$dir/package.json" ] || continue
+    n=$((n + 1)); mkdir "$SCRATCH/$n"
+    cp "$dir/package.json" "$lock" "$SCRATCH/$n/"; echo "$dir" > "$SCRATCH/$n/from.txt"
+    echo "== $dir"; (cd "$SCRATCH/$n" && npm audit --omit=dev </dev/null)
+  done
+  [ -d "$SCRATCH/1" ] || echo "OUTCOME: no package.json with a package-lock.json next to it"
 fi
 ```
 - ✅ PASS: Zero high/critical vulnerabilities
 - ⚠️ PARTIAL: Only moderate or low vulnerabilities
 - ❌ FAIL: High/critical vulnerabilities in production dependencies
 - ⚠️ Not run, never a PASS: `OUTCOME: no scratch copy (check TMPDIR)` — mktemp failed, or gave a relative path or one inside the working directory; point `TMPDIR` at an absolute directory outside the target tree and run the step again
+- ⚠️ Not run, never a PASS: `OUTCOME: no package.json with a package-lock.json next to it` — npm audit needs an npm lockfile; audit a yarn, pnpm or bun lockfile with that manager's own command (asks for approval), or record the gap
 
 **Step 2: Check for outdated packages**
 ```
@@ -48,8 +54,9 @@ case "$SCRATCH/" in "$(pwd -P)"/*) SCRATCH= ;; esac     # never inside the worki
 if [ -z "$SCRATCH" ] || [ ! -d "$SCRATCH" ]; then
   echo "OUTCOME: no scratch copy (run Step 1 first)"
 else
-  (cd "$SCRATCH/backend" && npm outdated)
-  (cd "$SCRATCH/web" && npm outdated)
+  find "$SCRATCH" -mindepth 1 -maxdepth 1 -type d | while IFS= read -r copy; do
+    echo "== $(cat "$copy/from.txt")"; (cd "$copy" && npm outdated </dev/null)
+  done
 fi
 ```
 - ✅ PASS: All packages within 1-2 minor versions of latest
@@ -61,7 +68,7 @@ fi
 ```
 # The runtime the target declares (package.json engines, .nvmrc, .node-version, a Dockerfile's node image),
 # not the auditor's own node
-grep -n '"node"' package.json apps/backend/package.json apps/web/package.json 2>/dev/null
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="package.json" '"node"' .
 grep -rH --exclude-dir=node_modules --include=.nvmrc --include=.node-version '' .
 grep -rn --include='Dockerfile*' --exclude-dir=node_modules -E '^FROM[[:space:]]+node' . 2>/dev/null
 ```
@@ -70,7 +77,7 @@ grep -rn --include='Dockerfile*' --exclude-dir=node_modules -E '^FROM[[:space:]]
 
 **Step 4: Check for pinned versions**
 ```
-grep -E "\"[~^]" apps/backend/package.json apps/web/package.json | head -20
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="package.json" -E "\"[~^]" .
 ```
 - ✅ PASS: Critical dependencies pinned to exact versions (no ^/~)
 - ⚠️ PARTIAL: Most use ^ (caret) — gets minor updates automatically

@@ -22,7 +22,7 @@ For six years the rent-exempt minimum was a constant in practice: `(128 + data_l
 **Step 1: Find every place a rent value is assumed instead of read**
 ```
 grep -rn --include="*.rs" -E "Rent::default\(\)|DEFAULT_LAMPORTS_PER_BYTE|DEFAULT_EXEMPTION_THRESHOLD|LAMPORTS_PER_BYTE|lamports_per_byte(_year)?|\b(890_?880|1_?461_?600|2_?039_?280|6_?960|3_?480)\b" programs/ 2>/dev/null
-grep -rn -E "\b(890_?880|1_?461_?600|2_?039_?280|0\.00203928|0\.00089088|0\.0014616)\b|getMinimumBalanceForRentExemption|minimum_balance" apps/ packages/ clients/ sdk/ tests/ scripts/ 2>/dev/null
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --exclude-dir=.git --exclude-dir="audit_[0-9]*" -E "\b(890_?880|1_?461_?600|2_?039_?280|0\.00203928|0\.00089088|0\.0014616)\b|getMinimumBalanceForRentExemption|minimum_balance" .
 ```
 - ✅ PASS: on-chain code calls `Rent::get()?.minimum_balance(len)` (or reads a validated `Sysvar<Rent>`) at the point of use; clients call `getMinimumBalanceForRentExemption` per transaction build and do not cache it across sessions
 - ❌ FAIL: a literal, a `const` derived from SDK defaults, or `Rent::default()` feeds an account creation, a top-up, a rent-exemption `require!`, or a client-side funding amount

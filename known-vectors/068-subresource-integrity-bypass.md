@@ -14,21 +14,21 @@ Third-party scripts loaded without SRI hash — if CDN is compromised, malicious
 
 **Step 1: Find third-party CDN scripts**
 ```
-grep -rn --include="*.tsx" --include="*.html" -iE "cdn\.|unpkg\.com|cdnjs|jsdelivr|cloudflare" apps/web/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" --include="*.html" -iE "cdn\.|unpkg\.com|cdnjs|jsdelivr|cloudflare" .
 ```
 - If no CDN scripts: N/A (using only npm-bundled dependencies)
 - If CDN: proceed
 
 **Step 2: Check for SRI integrity attribute**
 ```
-grep -rn --include="*.tsx" --include="*.html" -B2 -A2 "cdn\.\|unpkg\|cdnjs\|jsdelivr" apps/web/ | grep "integrity"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" --include="*.html" -B2 -A2 "cdn\.\|unpkg\|cdnjs\|jsdelivr" . | grep "integrity"
 ```
 - ✅ PASS: Every CDN script has `integrity="sha384-..."` and `crossorigin="anonymous"`
 - ❌ FAIL: CDN scripts without integrity attribute
 
 **Step 3: Check for dynamic third-party script loading**
 ```
-grep -rn --include="*.tsx" --include="*.ts" "createElement.*script\|Script src\|next/script" apps/web/ | grep -v node_modules
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" --include="*.ts" "createElement.*script\|Script src\|next/script" .
 ```
 - ✅ PASS: No dynamically loaded third-party scripts, or all have integrity hash
 - ❌ FAIL: Dynamically loaded scripts without SRI

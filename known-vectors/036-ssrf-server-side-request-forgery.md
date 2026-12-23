@@ -14,7 +14,7 @@ Server fetches a URL provided by user — attacker fetches `http://169.254.169.2
 
 **Step 1: Find all outbound HTTP requests**
 ```
-grep -rn --include="*.ts" -E "fetch\(|axios\(|axios\.get\(|axios\.post\(|http\.get\(|got\(|request\(" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -E "fetch\(|axios\(|axios\.get\(|axios\.post\(|http\.get\(|got\(|request\(" .
 ```
 - Record: Every outbound request with what URL it uses
 
@@ -28,21 +28,21 @@ grep -rn --include="*.ts" -E "fetch\(|axios\(|axios\.get\(|axios\.post\(|http\.g
 
 **Step 3: If user-controlled URLs exist, check allowlist**
 ```
-grep -rn --include="*.ts" -iE "allowlist|whitelist|allowed.*url|valid.*host|blocked.*host|deny.*host" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "allowlist|whitelist|allowed.*url|valid.*host|blocked.*host|deny.*host" .
 ```
 - ✅ PASS: URL validation against allowlist of permitted domains
 - ❌ FAIL: No URL validation — user can specify any URL
 
 **Step 4: Check for internal IP blocking**
 ```
-grep -rn --include="*.ts" -iE "127\.0\.0|localhost|169\.254|10\.\|172\.16|192\.168|::1|0\.0\.0" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "127\.0\.0|localhost|169\.254|10\.\|172\.16|192\.168|::1|0\.0\.0" .
 ```
 - ✅ PASS: Internal IPs (127.0.0.1, 169.254.x.x, 10.x.x.x, 192.168.x.x) are blocked
 - ❌ FAIL: No blocking of internal addresses
 
 **Step 5: Check for redirect following**
 ```
-grep -rn --include="*.ts" -iE "redirect.*follow|maxRedirects|followRedirects" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "redirect.*follow|maxRedirects|followRedirects" .
 ```
 - ✅ PASS: Redirects are disabled or limited on external fetches
 - ⚠️ PARTIAL: Redirects allowed but only to non-internal hosts

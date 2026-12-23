@@ -54,7 +54,7 @@ grep -rn --include="*.rs" -iE "max_staleness|stale|publish_slot|last_update_slot
 
 **Step 5: Off-chain keepers, signing flows and the test suite**
 ```
-grep -rn -E "\* ?400\b|\b400 ?\*|0\.4 ?\*|\* ?0\.4\b|216_?000|432_?000|warp_to_slot|MAX_PROCESSING_AGE|150 ?\* ?(400|0\.4)" apps/ packages/ clients/ services/ tests/ programs/*/tests 2>/dev/null
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --exclude-dir=.git --exclude-dir="audit_[0-9]*" -E "\* ?400\b|\b400 ?\*|0\.4 ?\*|\* ?0\.4\b|216_?000|432_?000|warp_to_slot|MAX_PROCESSING_AGE|150 ?\* ?(400|0\.4)" .
 ```
 - ✅ PASS: keepers derive deadlines from `getBlockTime` / on-chain `unix_timestamp` or a slot rate fetched at runtime; tests advance `unix_timestamp` consistently with the live slot duration and assert each security-relevant duration in seconds (FV-073); multisig and cold-signing flows use proposal / transaction buffers, or durable nonces with the KV-119 controls
 - ❌ FAIL: a keeper's grace, auction or expiry fires at half the wall-clock (an operator liquidates or sweeps early); a suite passes with a timelock that is half as long on mainnet; the answer to the 30 s blockhash window was "switch to durable nonces" with no nonce-authority custody, no inventory of pre-signed transactions and no execution timelock

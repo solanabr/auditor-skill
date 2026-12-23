@@ -14,7 +14,7 @@ Malicious HTML stored in database → rendered for other users → JavaScript ex
 
 **Step 1: Find all user content rendering**
 ```
-grep -rn --include="*.tsx" "dangerouslySetInnerHTML" apps/web/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" "dangerouslySetInnerHTML" .
 ```
 - Record: Every use of dangerouslySetInnerHTML
 
@@ -28,7 +28,7 @@ grep -rn --include="*.tsx" "dangerouslySetInnerHTML" apps/web/
 
 **Step 3: Check for HTML sanitization before storage**
 ```
-grep -rn --include="*.ts" -iE "sanitize|DOMPurify|sanitize-html|xss|escape.*html" apps/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "sanitize|DOMPurify|sanitize-html|xss|escape.*html" .
 ```
 - ✅ PASS: User HTML is sanitized with DOMPurify or sanitize-html before storage AND before rendering
 - ❌ FAIL: No sanitization pipeline
@@ -36,14 +36,14 @@ grep -rn --include="*.ts" -iE "sanitize|DOMPurify|sanitize-html|xss|escape.*html
 **Step 4: Check React's default escaping**
 ```
 # React auto-escapes {variable} in JSX — but NOT dangerouslySetInnerHTML
-grep -rn --include="*.tsx" "\{.*\.name\b\|\{.*\.title\b\|\{.*\.description\b" apps/web/ | head -20
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" "\{.*\.name\b\|\{.*\.title\b\|\{.*\.description\b" .
 ```
 - ✅ PASS: User text rendered via `{variable}` (React auto-escapes)
 - ❌ FAIL: User text rendered via `dangerouslySetInnerHTML` or `v-html`
 
 **Step 5: Check for markdown rendering**
 ```
-grep -rn --include="*.tsx" -iE "markdown|remark|marked|react-markdown" apps/web/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" -iE "markdown|remark|marked|react-markdown" .
 ```
 - ✅ PASS: Markdown rendered via react-markdown (safe by default) or with sanitization plugin
 - ❌ FAIL: Markdown converted to HTML and injected via dangerouslySetInnerHTML

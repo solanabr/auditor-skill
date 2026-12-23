@@ -14,13 +14,13 @@ API writes `req.body` directly to database — attacker adds `isAdmin: true` or 
 
 **Step 1: Find all database writes**
 ```
-grep -rn --include="*.ts" -E "\.(create|insertOne|insertMany|updateOne|updateMany|findOneAndUpdate)\(" apps/backend/src/routes/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -E "\.(create|insertOne|insertMany|updateOne|updateMany|findOneAndUpdate)\(" .
 ```
 - Record: Every write operation
 
 **Step 2: Check if req.body is passed directly**
 ```
-grep -rn --include="*.ts" -E "\.(create|insert|update)\(req\.body\b|\.(create|insert|update)\(\{.*\.\.\.req" apps/backend/src/routes/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -E "\.(create|insert|update)\(req\.body\b|\.(create|insert|update)\(\{.*\.\.\.req" .
 ```
 - ✅ PASS: Zero results — no direct req.body pass-through
 - ❌ FAIL: Any result — req.body or spread of req.body passed to DB (mass assignment)
@@ -36,7 +36,7 @@ grep -rn --include="*.ts" -E "\.(create|insert|update)\(req\.body\b|\.(create|in
 
 **Step 4: Check for Zod schema with .strict() or .pick()**
 ```
-grep -rn --include="*.ts" "\.strict()\|\.pick(\|\.omit(" apps/backend/src/routes/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "\.strict()\|\.pick(\|\.omit(" .
 ```
 - ✅ PASS: Schemas use `.strict()` (rejects extra fields) or `.pick()` (allows only listed fields)
 - ⚠️ PARTIAL: Zod schemas exist but don't use strict mode (extra fields are silently dropped)
@@ -44,7 +44,7 @@ grep -rn --include="*.ts" "\.strict()\|\.pick(\|\.omit(" apps/backend/src/routes
 **Step 5: Check for sensitive field overwrite**
 ```
 # Look for fields that should NEVER come from user input
-grep -rn --include="*.ts" -iE "isAdmin|role|permissions|balance|status" apps/backend/src/routes/ | grep -iE "body\.\|validated\."
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "isAdmin|role|permissions|balance|status" . | grep -iE "body\.\|validated\."
 ```
 - ✅ PASS: Sensitive fields are never read from user input
 - ❌ FAIL: User input could set admin/role/balance fields

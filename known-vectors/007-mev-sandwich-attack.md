@@ -42,7 +42,7 @@ grep -rn --include="*.rs" -B20 "slippage" programs/*/src/instructions/ | grep "S
 
 **Step 5: Check backend slippage defaults**
 ```
-grep -rn --include="*.ts" -iE "slippage|slippageBps" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "slippage|slippageBps" .
 ```
 - ✅ PASS: Backend uses reasonable slippage (50-300 bps) and doesn't allow user to set 10000 bps (100%)
 - ❌ FAIL: Slippage is hardcoded to a very high value or user-controllable without bounds

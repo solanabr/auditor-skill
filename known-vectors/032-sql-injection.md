@@ -14,29 +14,29 @@ User input concatenated into SQL query — attacker reads/modifies/deletes all d
 
 **Step 1: Check if SQL is used**
 ```
-grep -rn --include="*.ts" -iE "pg\b|mysql|sqlite|sequelize|prisma|knex|typeorm|postgres|\.query\(" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "pg\b|mysql|sqlite|sequelize|prisma|knex|typeorm|postgres|\.query\(" .
 ```
 - If no SQL: N/A (e.g., MongoDB-only project)
 - If SQL: proceed
 
 **Step 2: Find all SQL query executions**
 ```
-grep -rn --include="*.ts" -E "\.query\(|\.raw\(|execute\(" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -E "\.query\(|\.raw\(|execute\(" .
 ```
 - Record: Every raw query
 
 **Step 3: Verify parameterized queries**
 ```
 # Every query should use placeholders ($1, ?, :param) — never string concatenation
-grep -rn --include="*.ts" -E 'query\(`|query\("' apps/backend/
-grep -rn --include="*.ts" -E 'query\(`[^`]*\$\{' apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -E 'query\(`|query\("' .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -E 'query\(`[^`]*\$\{' .
 ```
 - ✅ PASS: All queries use parameterized placeholders
 - ❌ FAIL: Any query uses string interpolation with user input (`\`SELECT * FROM x WHERE id = ${userId}\``)
 
 **Step 4: Check ORM usage safety**
 ```
-grep -rn --include="*.ts" "\.raw\(|\.rawQuery\(" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "\.raw\(|\.rawQuery\(" .
 ```
 - ✅ PASS: No raw queries, or raw queries use parameterized placeholders
 - ❌ FAIL: Raw SQL with user input interpolation

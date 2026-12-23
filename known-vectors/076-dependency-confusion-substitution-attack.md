@@ -14,13 +14,13 @@ Attacker publishes a public npm package with the same name as an internal/privat
 
 **Step 1: Check for private/scoped packages**
 ```
-grep -rn "\"name\":" packages/*/package.json apps/*/package.json
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="package.json" "\"name\":" .
 ```
 - Record: All package names — are they scoped (`@scope/pkg`) or unscoped?
 
 **Step 2: Verify scoped registry config**
 ```
-cat .npmrc 2>/dev/null; cat apps/backend/.npmrc 2>/dev/null; cat apps/web/.npmrc 2>/dev/null
+grep -rHn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include=".npmrc" '' .
 ```
 - ✅ PASS: Private packages use scoped names (`@myorg/pkg`) AND `.npmrc` points scope to private registry
 - ❌ FAIL: Unscoped private package names (anyone can publish same name publicly)

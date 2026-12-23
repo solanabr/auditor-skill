@@ -4,7 +4,7 @@
 > Severity if missed: HIGH to MEDIUM  
 > References: QEDGen SM properties, Withdrawal lifecycle, Fund lifecycle
 
-Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{severity}]`, `[PARTIAL]`, or `[N/A]`.
+Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{severity}]`, `[PARTIAL]`, or `[N/A]`. Role and account names are examples, not rules: read "manager" as each privileged role the program defines, "investor" as each user, and "fund" as the state or pooled account they act on (a vault, pool, market or treasury).
 
 ---
 
@@ -21,15 +21,15 @@ Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{seve
 
 ## 5.2 — Withdrawal Lifecycle
 
-> Adapt instruction names below to your program's actual withdrawal flow (e.g., `initiate_withdrawal`, `finalize_withdrawal`, etc.)
+> Adapt instruction, status and role names below to your program's actual withdrawal flow (e.g., `initiate_withdrawal`, `finalize_withdrawal`, etc.). The steps are those of a multi-step withdrawal, redemption or unstake: when a withdrawal completes in one instruction, or the program has none, an item about a step the design does not have is `[N/A]`, not a FAIL.
 
 - [ ] **SM-009**: Withdrawal initiation instruction — sets status to `Initiated` from no-state (account creation)
 - [ ] **SM-010**: Withdrawal initiation — requires investor signer and position with sufficient shares
 - [ ] **SM-011**: Withdrawal swap/conversion instruction — is it restricted to `Initiated` status only? Or also allows later states?
 - [ ] **SM-012**: If swap/conversion allows multiple statuses — is that intentional and safe?
-- [ ] **SM-013**: Intermediate readiness instruction — transitions from `Initiated` to `ReadyToFinalize` (or equivalent). Does this instruction exist?
-- [ ] **SM-014**: If readiness instruction is MISSING — flag as CRITICAL (broken withdrawal flow)
-- [ ] **SM-015**: Withdrawal finalization — requires intermediate status (not `Initiated`)
+- [ ] **SM-013**: Intermediate readiness step — if finalization requires a status between `Initiated` and the final one (e.g. `ReadyToFinalize`), does an instruction set that status? Name it. `[N/A]` when finalization requires no such status
+- [ ] **SM-014**: If finalization requires an intermediate status and NO instruction sets it — flag as CRITICAL (broken withdrawal flow: no withdrawal can finalize). `[N/A]` when the program has no multi-step withdrawal, or its finalization requires no such status
+- [ ] **SM-015**: Withdrawal finalization — requires the intermediate status when the design has one (not `Initiated`), and in every design checks the status and any waiting period that must come before it
 - [ ] **SM-016**: Withdrawal finalization — closes the withdrawal account (returns rent to investor)
 - [ ] **SM-017**: Withdrawal finalization — burns shares, transfers tokens/SOL to investor
 - [ ] **SM-018**: Withdrawal cancellation — only valid from `Initiated` status (not `ReadyToFinalize`)
@@ -42,8 +42,10 @@ Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{seve
 
 ## 5.3 — Fund Lifecycle
 
-- [ ] **SM-025**: `initialize_fund` — creates fund with all required fields initialized
-- [ ] **SM-026**: `initialize_fund` — sets manager, fee, name, vault, shares_mint correctly
+> Adapt "fund", "manager" and "investor" below to your program's main state account (a fund, vault, pool, market or treasury), the authority that runs it and its users. When the program has no such account, or no shares or deposits, an item about what the design does not have is `[N/A]`, not a FAIL.
+
+- [ ] **SM-025**: Fund initialization instruction (e.g. `initialize_fund`, `create_vault`) — creates the fund account with all required fields initialized
+- [ ] **SM-026**: Fund initialization instruction — sets every field the design has (authority, fee, name, vault, share mint) correctly
 - [ ] **SM-027**: Fund cannot be re-initialized after creation (reinitialization protection)
 - [ ] **SM-028**: Fund closure: is there an instruction to close a fund? If yes, what are the preconditions?
 - [ ] **SM-029**: Fund closure: all investor positions must be settled before fund can close

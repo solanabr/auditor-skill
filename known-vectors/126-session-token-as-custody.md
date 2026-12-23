@@ -17,14 +17,14 @@ Value-moving actions must require something the session token cannot supply on i
 
 **Step 1: Enumerate value-moving endpoints**
 ```
-grep -rn --include="*.ts" --include="*.js" -iE "router\.(post|put)\(.*(withdraw|transfer|send|payout|swap|trade|redeem|claim|buy|sell)" apps/ src/ backend/
-grep -rn --include="*.ts" --include="*.js" -iE "(withdraw|transfer|payout|sendFunds|moveFunds|executeTrade)" apps/ src/ backend/ | head -40
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.js" -iE "router\.(post|put)\(.*(withdraw|transfer|send|payout|swap|trade|redeem|claim|buy|sell)" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.js" -iE "(withdraw|transfer|payout|sendFunds|moveFunds|executeTrade)" .
 ```
 - Record every endpoint that causes funds/tokens to leave a user's custodial balance
 
 **Step 2: Determine what authorizes each one**
 ```
-grep -rn --include="*.ts" --include="*.js" -iE "requireAuth|isAuthenticated|verifyToken|verifyJWT|sessionMiddleware|passport\.authenticate|req\.session|req\.user|bearer" apps/ src/ backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.js" -iE "requireAuth|isAuthenticated|verifyToken|verifyJWT|sessionMiddleware|passport\.authenticate|req\.session|req\.user|bearer" .
 ```
 - For each value-moving endpoint from Step 1, identify the middleware chain — is the ONLY gate a session/JWT check?
 - ✅ PASS: Value-moving endpoints require step-up beyond the session (see Step 3)
@@ -32,7 +32,7 @@ grep -rn --include="*.ts" --include="*.js" -iE "requireAuth|isAuthenticated|veri
 
 **Step 3: Look for step-up authorization on fund movement**
 ```
-grep -rn --include="*.ts" --include="*.js" -iE "2fa|twoFactor|totp|otp|verifyOtp|withdrawalPassword|txSignature|verifySignature|sign\.detached\.verify|allowlist|whitelist.*address|confirmationEmail|withdrawAddress|approvedAddress" apps/ src/ backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.js" -iE "2fa|twoFactor|totp|otp|verifyOtp|withdrawalPassword|txSignature|verifySignature|sign\.detached\.verify|allowlist|whitelist.*address|confirmationEmail|withdrawAddress|approvedAddress" .
 ```
 - ✅ PASS: The withdrawal path requires at least one of: a fresh signature over *this* withdrawal from the user's key, a 2FA/OTP challenge, an OOB (email/push) confirmation, or a pre-registered withdrawal-address allowlist whose modification itself requires step-up
 - ❌ FAIL: None of the above — a valid session alone completes the withdrawal

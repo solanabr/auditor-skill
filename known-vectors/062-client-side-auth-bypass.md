@@ -14,7 +14,7 @@ Frontend checks `if (!loggedIn) redirect('/login')` — but API has no auth. Att
 
 **Step 1: Find client-side auth guards**
 ```
-grep -rn --include="*.tsx" -iE "isAuthenticated|isLoggedIn|loggedIn|user\?\.|!user\b|!wallet" apps/web/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" -iE "isAuthenticated|isLoggedIn|loggedIn|user\?\.|!user\b|!wallet" .
 ```
 - Record: All frontend auth checks
 
@@ -29,8 +29,8 @@ grep -rn --include="*.tsx" -iE "isAuthenticated|isLoggedIn|loggedIn|user\?\.|!us
 
 **Step 3: Check for API routes without auth middleware**
 ```
-grep -rn --include="*.ts" "router\.\(get\|post\|put\|delete\)" apps/backend/src/routes/ | wc -l
-grep -rn --include="*.ts" "verifySignature\|authMiddleware\|authenticate" apps/backend/src/routes/ | wc -l
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "router\.\(get\|post\|put\|delete\)" . | wc -l
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "verifySignature\|authMiddleware\|authenticate" . | wc -l
 ```
 - Compare: mutation route count vs auth middleware count
 - ✅ PASS: All mutation routes have auth

@@ -18,7 +18,7 @@ This is an on-chain program-audit finding: any instruction that mutates admin/go
 **Step 1: Find durable-nonce usage on admin/governance paths**
 ```
 grep -rn --include="*.rs" -iE "AdvanceNonceAccount|nonce_account|durable.?nonce|NonceAccount|recent_blockhashes" programs/*/src/
-grep -rn -iE "AdvanceNonceAccount|nonceAccount|createNonceAccount|DurableNonce|advanceNonce" --include="*.ts" apps/ packages/ scripts/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target -iE "AdvanceNonceAccount|nonceAccount|createNonceAccount|DurableNonce|advanceNonce" --include="*.ts" .
 ```
 - Record whether admin/governance transactions are (or can be) built with a durable nonce rather than a recent blockhash
 

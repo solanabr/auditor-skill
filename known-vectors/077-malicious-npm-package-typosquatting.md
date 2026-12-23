@@ -16,7 +16,7 @@ The same theft also arrives under the *correct* name. When a maintainer's publis
 
 **Step 1: Audit all direct dependencies**
 ```
-cat package.json apps/backend/package.json apps/web/package.json | grep -E "\"@|\"[a-z]" | grep -v version | sort -u
+grep -rh --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="package.json" -E "\"@|\"[a-z]" . | grep -v version | sort -u
 ```
 - Record: Complete dependency list
 

@@ -72,7 +72,7 @@ Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{seve
 - [ ] **AR-044**: NAV calculation includes all token positions held by the fund PDA
 - [ ] **AR-045**: NAV calculation uses correct token decimals for each position
 - [ ] **AR-046**: NAV calculation handles zero-balance positions correctly
-- [ ] **AR-047**: NAV cannot be artificially inflated by the manager (attestation must be honest or verifiable)
+- [ ] **AR-047**: NAV, or any other share price, exchange rate or asset total the program takes as reported, cannot be artificially inflated by the party that reports it (the attestation must be honest or verifiable)
 - [ ] **AR-048**: NAV cannot be artificially deflated to steal from new depositors
 - [ ] **AR-049**: NAV attestation PDA is validated (address re-derived, not just discriminator checked)
 - [ ] **AR-050**: Stale NAV: is there a timeout after which NAV attestation is considered stale?

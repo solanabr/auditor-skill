@@ -14,21 +14,21 @@ Backend trusts `walletAddress` from request body without verifying cryptographic
 
 **Step 1: Find all endpoints that use wallet address**
 ```
-grep -rn --include="*.ts" -iE "walletAddress|wallet.*address|publicKey" apps/backend/src/routes/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "walletAddress|wallet.*address|publicKey" .
 ```
 - Record: Every endpoint using wallet identity
 
 **Step 2: Check for signature verification middleware/function**
 ```
-grep -rn --include="*.ts" -iE "verifySignature|nacl.sign|ed25519|tweetnacl|bs58.*verify" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "verifySignature|nacl.sign|ed25519|tweetnacl|bs58.*verify" .
 ```
 - ✅ PASS: Signature verification function exists and is used by wallet-dependent endpoints
 - ❌ FAIL: No signature verification anywhere
 
 **Step 3: Verify EVERY mutation endpoint requires signature**
 ```
-grep -rn --include="*.ts" "post\|put\|patch\|delete" apps/backend/src/routes/ | wc -l
-grep -rn --include="*.ts" "verifySignature\|verifyWallet\|authenticateWallet" apps/backend/src/routes/ | wc -l
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "\b(post|put|patch|delete)\(" . | wc -l
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "verifySignature\|verifyWallet\|authenticateWallet" . | wc -l
 ```
 - Compare counts — every mutation should have wallet verification
 - ✅ PASS: Every mutation endpoint verifies wallet signature
@@ -44,7 +44,7 @@ grep -rn --include="*.ts" "verifySignature\|verifyWallet\|authenticateWallet" ap
 
 **Step 5: Check signature replay protection**
 ```
-grep -rn --include="*.ts" -iE "nonce|timestamp|expir" apps/backend/ | grep -i "sign\|auth"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "nonce|timestamp|expir" . | grep -i "sign\|auth"
 ```
 - ✅ PASS: Signatures include nonce or timestamp to prevent replay
 - ❌ FAIL: Same signature can be replayed indefinitely

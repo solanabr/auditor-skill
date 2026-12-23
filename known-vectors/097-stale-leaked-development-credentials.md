@@ -14,14 +14,14 @@ Dev credentials with production access left in `.env.example`, Notion docs, or S
 
 **Step 1: Check .env.example for real values**
 ```
-cat .env.example 2>/dev/null; cat apps/backend/.env.example 2>/dev/null; cat apps/web/.env.example 2>/dev/null
+grep -rHn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include=".env.example" '' .
 ```
 - ✅ PASS: All values are clearly placeholders (e.g., `YOUR_API_KEY_HERE`, `change-me`, empty)
 - ❌ FAIL: Real-looking API keys, URLs with credentials, or actual secrets
 
 **Step 2: Check for devnet/testnet credentials used in production**
 ```
-grep -rn --include="*.ts" -iE "devnet|testnet" apps/ | grep -v node_modules | grep -v "// " | head -10
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "devnet|testnet" . | grep -v "// "
 ```
 - ✅ PASS: Environment-specific RPC URLs and configs selected by NODE_ENV
 - ❌ FAIL: Hardcoded devnet URLs that could be accidentally deployed to production

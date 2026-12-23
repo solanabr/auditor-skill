@@ -31,7 +31,7 @@ grep -rn --include="*.rs" -E "remaining_accounts|ctx.accounts\.[a-z_]+\.key\(\)|
 
 **Step 4: Check client-side instruction construction**
 ```
-grep -rn --include="*.ts" -iE "lookupTable|AddressLookupTable|TransactionMessage|compileToV0Message" apps/ packages/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "lookupTable|AddressLookupTable|TransactionMessage|compileToV0Message" .
 ```
 - ✅ PASS: Clients pin known ALTs or do not rely on ALT-resolved accounts for security decisions
 - ❌ FAIL: Clients accept arbitrary ALTs that feed privileged accounts

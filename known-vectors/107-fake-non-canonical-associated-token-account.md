@@ -20,7 +20,7 @@ This is distinct from KV-016 (mint/authority mismatch): here the mint and owner 
 **Step 1: Find ATA assumptions**
 ```
 grep -rn --include="*.rs" -iE "associated_token|get_associated_token_address|ata|associated_token::authority|associated_token::mint" programs/
-grep -rn --include="*.ts" -iE "getAssociatedTokenAddress|createAssociatedTokenAccount|getOrCreateAssociatedTokenAccount" apps/ packages/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "getAssociatedTokenAddress|createAssociatedTokenAccount|getOrCreateAssociatedTokenAccount" .
 ```
 
 **Step 2: On-chain ATA accounts are constrained, not just typed**

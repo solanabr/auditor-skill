@@ -14,28 +14,28 @@ Introspection exposes full schema. Deeply nested query `{ user { posts { comment
 
 **Step 1: Check for GraphQL**
 ```
-grep -rn --include="*.ts" -iE "graphql|apollo|nexus|type-graphql|mercurius" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "graphql|apollo|nexus|type-graphql|mercurius" .
 ```
 - If no GraphQL: N/A
 - If GraphQL: proceed
 
 **Step 2: Check introspection in production**
 ```
-grep -rn --include="*.ts" "introspection" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "introspection" .
 ```
 - ✅ PASS: `introspection: false` in production configuration
 - ❌ FAIL: Introspection enabled in production (full schema exposed)
 
 **Step 3: Check query depth limiting**
 ```
-grep -rn --include="*.ts" -iE "depth|maxDepth|depthLimit|complexity" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "depth|maxDepth|depthLimit|complexity" .
 ```
 - ✅ PASS: Query depth limit configured (e.g., max depth 5-10)
 - ❌ FAIL: No depth limiting (infinitely nested queries accepted)
 
 **Step 4: Check query complexity limiting**
 ```
-grep -rn --include="*.ts" -iE "complexity|cost|maxCost" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "complexity|cost|maxCost" .
 ```
 - ✅ PASS: Query complexity/cost analysis restricts expensive queries
 - ⚠️ PARTIAL: Depth limited but no complexity analysis
