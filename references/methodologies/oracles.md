@@ -290,7 +290,7 @@ grep -rn -E "spot|twap|TWAP|lp_.*price|share.*price|reserve" programs/
 ## 12. Cross-protocol oracle inheritance / contagion
 
 A protocol that accepts *another protocol's* token (LP token, LST, vault share) as
-collateral inherits **that protocol's entire oracle pipeline** — and its solvency. Two
+collateral inherits **that protocol's entire oracle pipeline** — and its solvency. Three
 concerns:
 
 - **Inherited oracle risk:** if protocol B's NAV/price feed is weak (fails §1–§11 under B's
@@ -299,6 +299,9 @@ concerns:
 - **Solvency contagion:** if the accepted token's backing lives in B, then B's worst day is
   yours — B's insolvency de-values the collateral in the same window (the counterparty-as-oracle
   failure). Listing must account for B's failure mode, not assume B stays solvent.
+- **An LST's exchange rate is a price input too:** its age, its source, and whether the caller can move
+  it with a donation need the same checks as a feed's (Hylo, KV-145; `checklists/06` §6.18;
+  `references/methodologies/stablecoin.md` §12).
 
 **Auditor check**
 - PASS: every accepted third-party asset has its oracle path validated under the issuer's
