@@ -1032,6 +1032,77 @@ else ko "a corpus call of a tool no command pre-approves sits in a step that doe
   known-vectors discovery references templates) > "$T/unquoted.txt" 2>&1
 if [ "$?" = 1 ]; then ok "every --include, --exclude and --exclude-dir glob in the corpus is quoted"
 else ko "a corpus --include, --exclude or --exclude-dir glob is left unquoted"; sed 's/^/#   /' "$T/unquoted.txt" | cut -c1-220; fi
+# Every grep pattern of a corpus code line is one grep can read, and one whose alternatives are alternatives: with -E a
+# \| is a literal bar, so "a\|b" finds neither a nor b, and without it a bare | is one. A line that cannot be read as
+# shell words (a command that goes on over several lines) is left out.
+python3 -I - "$ROOT" > "$T/patterns.txt" 2>&1 <<'PY'
+import os, re, shlex, subprocess, sys
+
+os.chdir(sys.argv[1])
+files = ["FULL-AUDIT.md"]
+for d in ("checklists", "known-vectors", "discovery"):
+    files += sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith(".md"))
+for d in ("references", "templates"):
+    for dp, dn, fn in sorted(os.walk(d)):
+        files += sorted(os.path.join(dp, f) for f in fn if f.endswith(".md"))
+VALUE = "ABCDmf"  # short options that take a value
+def calls(line):  # the arguments of each grep in the line
+    lex = shlex.shlex(line, posix=True, punctuation_chars="|;&()")
+    lex.whitespace_split, lex.commenters = True, "#"
+    cur = []
+    for t in list(lex) + ["|"]:
+        if t and set(t) <= set("|;&()"):
+            if cur and cur[0] in ("grep", "egrep"): yield cur
+            cur = []
+        else:
+            cur.append(t)
+def pattern(args):  # (extended, the patterns), or None where the pattern is fixed, Perl's or in a file
+    ext, pats, rest, i = args[0] == "egrep", [], [], 1
+    while i < len(args):
+        a = args[i]
+        i += 1
+        if a == "--":
+            rest += args[i:]
+            break
+        if a.startswith("--") or not a.startswith("-") or a == "-":
+            if not a.startswith("--"): rest.append(a)
+            continue
+        for k, c in enumerate(a[1:], 2):
+            if c in "FPf": return None
+            if c == "E": ext = True
+            if c == "e" or c in VALUE:
+                v = a[k:]
+                if not v and i < len(args):
+                    v = args[i]
+                    i += 1
+                if c == "e": pats.append(v)
+                break
+    return ext, pats or rest[:1]
+bad, n = [], 0
+for f in files:
+    code = False
+    for i, line in enumerate(open(f, encoding="utf-8"), 1):
+        if line.lstrip().startswith("```"):
+            code = not code
+            continue
+        if not code or "grep" not in line: continue
+        try: found = [p for p in map(pattern, calls(line)) if p]
+        except ValueError: continue
+        for ext, pats in found:
+            for p in pats:
+                if "$" in p and re.search(r"\$[A-Za-z_({]", p): continue
+                n += 1
+                bars = re.sub((r"\\[^|]" if ext else r"\\.") + r"|\[\^?\]?[^]]*\]", "", p)
+                if ("\\|" if ext else "|") in bars:
+                    bad.append(f"{f}:{i}: {'an escaped bar with -E' if ext else 'a bare bar without -E'}: {p[:120]}")
+                r = subprocess.run(["grep", "-E" if ext else "-G", "-e", p, os.devnull], capture_output=True, text=True)
+                if r.returncode > 1: bad.append(f"{f}:{i}: {r.stderr.strip()[:80]}: {p[:120]}")
+if n < 300: bad.append(f"only {n} patterns read")
+print("\n".join(bad))
+sys.exit(1 if bad else 0)
+PY
+if [ "$?" = 0 ]; then ok "every grep pattern of a corpus code line reads as a pattern, with its alternatives alternatives"
+else ko "a grep pattern of a corpus code line does not read as meant"; sed 's/^/#   /' "$T/patterns.txt" | cut -c1-220; fi
 # No known vector and no step of FULL-AUDIT.md searches an apps/ directory: on a repository laid out another way
 # that search finds nothing, which reads as a PASS. They search from the root (known-vectors/INDEX.md, "Where the
 # recipes search").

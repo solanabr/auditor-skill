@@ -14,7 +14,7 @@ No logging of auth failures, no monitoring → attacker operates undetected for 
 
 **Step 1: Check for structured logging**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "winston|pino|bunyan|morgan|logger\.\(info\|warn\|error\)" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "winston|pino|bunyan|morgan|logger\.(info|warn|error)" .
 ```
 - ✅ PASS: Structured logging library in use (pino, winston, etc.)
 - ⚠️ PARTIAL: console.log only (no structured logging)
@@ -41,7 +41,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 4: Check for request logging**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "morgan\|requestLogger\|accessLog\|app\.use.*log" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "morgan|requestLogger|accessLog|app\.use.*log" .
 ```
 - ✅ PASS: All HTTP requests logged with method, path, status, response time
 - ❌ FAIL: No request logging

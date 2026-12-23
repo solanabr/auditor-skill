@@ -20,7 +20,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 2: Check error messages for differential responses**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A5 "401\|403\|Unauthorized\|not found\|invalid" . | grep -iE "user\|account\|email\|password"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A5 "401\|403\|Unauthorized\|not found\|invalid" . | grep -iE "user|account|email|password"
 ```
 - ✅ PASS: Same error message for all auth failures (e.g., "Invalid credentials")
 - ❌ FAIL: Different messages for "user not found" vs "wrong password"
@@ -36,7 +36,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 4: Check registration endpoint**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "register\|signup" . | grep -iE "exists\|already\|taken"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "register\|signup" . | grep -iE "exists|already|taken"
 ```
 - ✅ PASS: Registration doesn't reveal if email/username exists (e.g., "Check your email for a link")
 - ❌ FAIL: "This email is already registered" (confirms existence)

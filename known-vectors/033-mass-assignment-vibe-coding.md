@@ -44,7 +44,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 **Step 5: Check for sensitive field overwrite**
 ```
 # Look for fields that should NEVER come from user input
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "isAdmin|role|permissions|balance|status" . | grep -iE "body\.\|validated\."
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "isAdmin|role|permissions|balance|status" . | grep -iE "body\.|validated\."
 ```
 - ✅ PASS: Sensitive fields are never read from user input
 - ❌ FAIL: User input could set admin/role/balance fields

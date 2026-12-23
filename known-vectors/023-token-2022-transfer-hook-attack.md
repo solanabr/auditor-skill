@@ -14,7 +14,7 @@ Malicious token with transfer hook executes arbitrary code during transfer — r
 
 **Step 1: Check if protocol handles Token-2022 tokens**
 ```
-grep -rn --include="*.rs" -iE "token.2022\|token_2022\|spl_token_2022\|TokenExtension\|transfer_hook" programs/
+grep -rn --include="*.rs" -iE "token.2022|token_2022|spl_token_2022|TokenExtension|transfer_hook" programs/
 ```
 - If not handling Token-2022: N/A (but check step 2)
 - If handling Token-2022: proceed

@@ -35,7 +35,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 4: Check for internal IP blocking**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "127\.0\.0|localhost|169\.254|10\.\|172\.16|192\.168|::1|0\.0\.0" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "127\.0\.0|localhost|169\.254|10\.|172\.16|192\.168|::1|0\.0\.0" .
 ```
 - ✅ PASS: Internal IPs (127.0.0.1, 169.254.x.x, 10.x.x.x, 192.168.x.x) are blocked
 - ❌ FAIL: No blocking of internal addresses

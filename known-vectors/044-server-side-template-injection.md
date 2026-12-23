@@ -29,7 +29,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 3: Check for dynamic template compilation**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "compile\(.*req\|Template\(.*req\|render.*string.*req" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "compile(.*req\|Template(.*req\|render.*string.*req" .
 ```
 - ✅ PASS: No dynamic template compilation with user input
 - ❌ FAIL: User input used in template string that gets compiled

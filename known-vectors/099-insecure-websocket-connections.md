@@ -21,14 +21,14 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 2: Check for auth on WebSocket upgrade**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "upgrade\|connection\|on.*connect" . | grep -iE "auth\|token\|verify\|signature"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "upgrade\|connection\|on.*connect" . | grep -iE "auth|token|verify|signature"
 ```
 - ✅ PASS: WebSocket connections require authentication (token in handshake or first message)
 - ❌ FAIL: Any client can connect without authentication
 
 **Step 3: Check for message validation**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "on.*message\|onmessage" . | grep -iE "parse\|validate\|schema\|type.*check"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "on.*message\|onmessage" . | grep -iE "parse|validate|schema|type.*check"
 ```
 - ✅ PASS: Incoming WebSocket messages are validated/parsed before processing
 - ❌ FAIL: Raw message data processed without validation
@@ -42,7 +42,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 5: Check for rate limiting on WS messages**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "rate.*limit\|throttle\|maxMessagesPerSecond" . | grep -iE "ws\|socket"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "rate.*limit|throttle|maxMessagesPerSecond" . | grep -iE "ws|socket"
 ```
 - ✅ PASS: WebSocket messages rate-limited
 - ❌ FAIL: No rate limiting — attacker floods server via WebSocket

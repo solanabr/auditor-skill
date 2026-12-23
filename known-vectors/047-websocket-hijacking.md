@@ -21,7 +21,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 2: Check for authentication on connection**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "on.*connection\|\.on\('connect" . | grep -iE "auth|token|verify|jwt"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "on.*connection\|\.on('connect" . | grep -iE "auth|token|verify|jwt"
 ```
 - ✅ PASS: Connection handler verifies auth token before accepting
 - ❌ FAIL: WebSocket accepts connections without authentication
@@ -36,7 +36,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 **Step 4: Check for message-level authorization**
 ```
 # After connection: are individual messages/actions authorized?
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A5 "on.*message\|\.on\('" . | grep -iE "auth|verify|check"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A5 "on.*message\|\.on('" . | grep -iE "auth|verify|check"
 ```
 - ✅ PASS: Actions within WebSocket connection are authorized per message
 - ⚠️ PARTIAL: Auth on connection only (no per-message auth)

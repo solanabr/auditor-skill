@@ -21,14 +21,14 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 2: Verify state parameter generation**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "state.*crypto\|randomBytes\|crypto\.random\|generateState" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "state.*crypto|randomBytes|crypto\.random|generateState" .
 ```
 - ✅ PASS: Random `state` parameter generated before redirect to OAuth provider
 - ❌ FAIL: No state parameter or static/predictable state
 
 **Step 3: Verify state validation on callback**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "callback\|redirect" . | grep -iE "state.*===\|state.*!==\|verifyState"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "callback\|redirect" . | grep -iE "state.*===|state.*!==|verifyState"
 ```
 - ✅ PASS: Callback validates state matches the one sent to provider
 - ❌ FAIL: Callback ignores state parameter

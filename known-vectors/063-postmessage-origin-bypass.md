@@ -36,7 +36,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 **Step 4: Check data validation in handler**
 ```
 # Even with origin check: is the message data validated/typed?
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" -A15 "addEventListener.*message" . | grep -iE "type\|schema\|typeof\|z\."
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" -A15 "addEventListener.*message" . | grep -iE "type|schema|typeof|z\."
 ```
 - ✅ PASS: Message data is validated (type check, schema) before use
 - ❌ FAIL: Message data used directly without validation

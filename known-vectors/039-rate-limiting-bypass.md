@@ -37,7 +37,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 4: Check for IP trust settings**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "trust proxy\|X-Forwarded-For\|keyGenerator" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "trust proxy|X-Forwarded-For|keyGenerator" .
 ```
 - ✅ PASS: Trust proxy configured correctly for the deployment (Render, Vercel, etc.)
 - ❌ FAIL: `trust proxy` set to true without understanding implications (spoofable X-Forwarded-For)

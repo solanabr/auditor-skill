@@ -32,7 +32,7 @@ grep -rn --include="*.rs" -iE "commit|reveal|hash|preimage|nonce" programs/
 
 **Step 4: Check for private/priority transaction support**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "jito|priority_fee\|priorityFee\|computeUnitPrice" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "jito|priority_fee|priorityFee|computeUnitPrice" .
 ```
 - ✅ PASS: Supports Jito bundles or priority fees for MEV protection
 - ⚠️ PARTIAL: No explicit MEV protection but slippage limits impact

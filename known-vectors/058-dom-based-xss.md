@@ -34,7 +34,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 4: Check for eval-like patterns**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" --include="*.ts" "eval(|Function(\|setTimeout.*string\|setInterval.*string" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" --include="*.ts" -E "eval\(|Function\(|setTimeout.*string|setInterval.*string" .
 ```
 - ✅ PASS: No eval, no string in setTimeout/setInterval
 - ❌ FAIL: eval() or string-based setTimeout with user data

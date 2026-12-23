@@ -27,7 +27,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 # Referrer-Policy: strict-origin-when-cross-origin
 # Content-Security-Policy: ...
 # Permissions-Policy: camera=(), microphone=(), geolocation=()
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "nosniff|X-Content-Type\|X-Frame-Options\|Referrer-Policy\|Permissions-Policy" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "nosniff|X-Content-Type|X-Frame-Options|Referrer-Policy|Permissions-Policy" .
 ```
 - ✅ PASS: All key security headers configured
 - ⚠️ PARTIAL: Some headers set (e.g., helmet defaults)

@@ -28,7 +28,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 3: Check for path normalization**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "path\.resolve\|path\.normalize\|path\.join" . | grep -i "req\.\|user\.\|input"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "path\.resolve|path\.normalize|path\.join" . | grep -i "req\.\|user\.\|input"
 ```
 - ✅ PASS: `path.resolve()` used with base directory check before any user input in path
 - ❌ FAIL: `path.join('/base', userInput)` without verifying result stays inside /base

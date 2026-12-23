@@ -14,20 +14,20 @@ Withdraw executed with stale NAV → user gets more than entitled before price d
 
 **Step 1: Find NAV/price update mechanism**
 ```
-grep -rn --include="*.rs" -iE "update.*nav\|attest\|refresh.*price\|update.*value" programs/*/src/instructions/
+grep -rn --include="*.rs" -iE "update.*nav|attest|refresh.*price|update.*value" programs/*/src/instructions/
 ```
 - Record: How and when NAV is updated
 
 **Step 2: Verify NAV freshness at withdrawal time**
 ```
-grep -rn --include="*.rs" -iE "nav.*timestamp\|last.*update\|stale\|freshness\|max_age\|valid_until" programs/*/src/instructions/
+grep -rn --include="*.rs" -iE "nav.*timestamp|last.*update|stale|freshness|max_age|valid_until" programs/*/src/instructions/
 ```
 - ✅ PASS: Withdrawal checks that NAV was updated within acceptable window (e.g., last 5 min)
 - ❌ FAIL: Withdrawal uses NAV without checking when it was last updated
 
 **Step 3: Check withdrawal state machine (multi-step withdrawal protocols)**
 ```
-grep -rn --include="*.rs" -iE "initiate.*withdraw\|mark_ready\|finalize.*withdraw\|withdrawal.*state" programs/
+grep -rn --include="*.rs" -iE "initiate.*withdraw|mark_ready|finalize.*withdraw|withdrawal.*state" programs/
 ```
 - ✅ PASS: Multi-step withdrawal (initiate → ready → finalize) with NAV checkpoint at finalize
 - ❌ FAIL: Single-step withdrawal that uses whatever NAV is stored

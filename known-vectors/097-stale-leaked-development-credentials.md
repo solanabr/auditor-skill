@@ -35,7 +35,7 @@ grep -rn --include="*.ts" --include="*.json" --include="*.yaml" -iE "password.*1
 
 **Step 4: Check for credentials in documentation**
 ```
-grep -rn --include="*.md" -iE "sk_\|pk_live\|api_key.*=.*[a-zA-Z0-9]{10}" docs/ README.md | head -5
+grep -rn --include="*.md" -iE "sk_|pk_live|api_key.*=.*[a-zA-Z0-9]{10}" docs/ README.md | head -5
 ```
 - ✅ PASS: No real credentials in documentation
 - ❌ FAIL: Real credentials in markdown files
