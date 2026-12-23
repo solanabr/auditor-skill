@@ -1060,7 +1060,8 @@ done <<< "$VULNS_NL"
 # directory, and not in an incident_* directory the target tracks. A link is recorded as one and never
 # followed, so what it points at is never tested. incident_* is read in any letter case, as
 # iso_incident_runs reads it, since a volume that ignores case finds incident_1 under the name INCIDENT_1
-# (here, in T4 and in R6).
+# (here, in T4 and in R6). git is asked by a literal pathspec, so a directory named incident_* is not
+# taken for the others it would match.
 ii=0
 for d in "$TARGET"/[Ii][Nn][Cc][Ii][Dd][Ee][Nn][Tt]_*; do
   f=$d/INCIDENTS.json
@@ -1068,7 +1069,7 @@ for d in "$TARGET"/[Ii][Nn][Cc][Ii][Dd][Ee][Nn][Tt]_*; do
   [ -d "$d" ] || continue
   if [ -L "$f" ]; then record "$f" "-" "-" "-" "skipped: symbolic link (file), not followed"; continue; fi
   [ -f "$f" ] || continue
-  if ! listed=$(G "$REPO_ABS" --icase-pathspecs ls-files -- "$(basename "$d")" 2>/dev/null) || [ -n "$listed" ]; then
+  if ! listed=$(G "$REPO_ABS" --icase-pathspecs ls-files -- ":(literal)$(basename "$d")" 2>/dev/null) || [ -n "$listed" ]; then
     record "$f" "-" "-" "-" "skipped: tracked by the target, not written by an auditor run"; continue
   fi
   ii=$((ii + 1)); ingest "$f" "$f" "incident$ii-INCIDENTS.json"

@@ -741,12 +741,12 @@ fn guard(wt: &Path, call: &Call) -> Result<Option<mem::Guard>, Stop> {
         _ => {
             return Err(refuse(format!(
                 "{what} is not an existing regular file: {}",
-                r.shown()
+                r.given()
             )))
         }
     }
     let text = confine::read_file(&r)
-        .map_err(|e| refuse(format!("{what} cannot be read ({e}): {}", r.shown())))?;
+        .map_err(|e| refuse(format!("{what} cannot be read ({e}): {}", r.given())))?;
     let hash = mem::guard_hash(&text, first, last)
         .map_err(|e| refuse(format!("--guard {e}: {}", shown(v.as_bytes()))))?;
     Ok(Some(mem::Guard {

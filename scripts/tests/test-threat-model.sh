@@ -1052,6 +1052,8 @@ if command -v jq >/dev/null 2>&1 || command -v python3 >/dev/null 2>&1; then
   inc INC-LINKED-FILE > "$T/elsewhere-inc/file.json"; ln -s "$T/elsewhere-inc/file.json" "$RD/incident_7/INCIDENTS.json"
   inc INC-LINKED-DIR > "$T/elsewhere-inc/dir/INCIDENTS.json"; ln -s "$T/elsewhere-inc/dir" "$RD/incident_8"
   put "$RD" incident_9/INCIDENTS.json "$(inc INC-TRACKED)"; commit "$RD" -m "ship an incident file"
+  # An untracked directory whose name, read as a glob, matches the tracked one.
+  mkdir "$RD/incident_*"; inc INC-GLOB-NAME > "$RD/incident_*/INCIDENTS.json"
   mkrun audit_5; printf '# intake\n' > "$RD/audit_5/intake.md"
   rc_in "$RD" --offline --repo . --out audit_5/bootstrap >/dev/null
   check "T-n: an untracked audit_<n> without links is reused" test -s "$RD/audit_5/bootstrap/history.md"
@@ -1065,6 +1067,9 @@ if command -v jq >/dev/null 2>&1 || command -v python3 >/dev/null 2>&1; then
     sh -c "grep -F 'incident_8' '$RD/audit_5/bootstrap/inputs.tsv' | grep -q 'skipped: symbolic link (directory), not followed'"
   check "T-n: inputs.tsv records the tracked incident file as skipped" \
     sh -c "grep -F 'incident_9/INCIDENTS.json' '$RD/audit_5/bootstrap/inputs.tsv' | grep -q 'skipped: tracked'"
+  check "T-n: ... and an untracked directory named incident_* is extracted, not taken for the tracked one" \
+    sh -c "grep -rq 'INC-GLOB-NAME' '$RD/audit_5/bootstrap/inputs/'"
+  rm -rf "$RD/incident_*"
 else
   skp "T-n incident files: needs jq or python3"
 fi

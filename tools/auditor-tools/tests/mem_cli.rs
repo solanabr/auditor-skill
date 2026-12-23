@@ -1731,8 +1731,8 @@ fn a_read_only_open_reads_no_wal_and_makes_nothing_beside_the_store() {
             ".audit-memory/audit.db has a -wal file beside it, which audit-mem never makes{USE_R}"
         ),
     );
-    // The open itself, with that check left out, takes no lock, so SQLite cannot
-    // read a WAL: it refuses the store and makes nothing beside it.
+    // The open itself, with that check left out, gives SQLite no lock of its own,
+    // so SQLite cannot read a WAL: it refuses the store and makes nothing beside it.
     let db = wt.path(".audit-memory/audit.db");
     let read =
         auditor_tools::mem::open_read_only(&db).and_then(|conn| auditor_tools::mem::warm(&conn, P));
@@ -1826,6 +1826,12 @@ fn reads_no_store_a_write_left_unfinished_and_init_rolls_the_write_back() {
             assert_eq!(stdout(&o), "", "{args:?}");
             assert_eq!(stderr(&o), why, "{args:?}");
         }
+        // The open itself, as when the journal appears after the CLI's checks: the
+        // journal is not applied.
+        let read = auditor_tools::mem::open_read_only(&wt.path(db))
+            .and_then(|conn| auditor_tools::mem::warm(&conn, P));
+        let err = read.expect_err("a store with a hot journal beside it is not read");
+        assert!(auditor_tools::mem::unfinished_write(&err), "{db}: {err:#}");
         assert_eq!(wt.snapshot(), before, "{db}: a read changes nothing");
         assert_eq!(
             ok(&mem(&wt, &["init", "--db", db])),
@@ -2207,6 +2213,8 @@ fn a_ruling_is_anchored_and_check_reports_it_stale_when_the_anchor_changes() {
     }
     wt.link(&wt.outside(), "outlink");
     wt.write("../outside/x.rs", b"x\n");
+    wt.write("src/one.rs", b"x\n");
+    fs::hard_link(wt.path("src/one.rs"), wt.path("src/two.rs")).expect("ln");
     let abs = wt.path("src/withdraw.rs").display().to_string();
     let g = "--guard's file";
     for (guard, why) in [
@@ -2221,6 +2229,8 @@ fn a_ruling_is_anchored_and_check_reports_it_stale_when_the_anchor_changes() {
         ("outlink/x.rs:1", format!("{g} passes through a symbolic link: outlink/x.rs")),
         ("src:1", format!("{g} is not an existing regular file: src")),
         ("src/missing.rs:1", format!("{g} is not an existing regular file: src/missing.rs")),
+        ("./src/missing.rs:1", format!("{g} is not an existing regular file: ./src/missing.rs")),
+        ("./src/two.rs:1", format!("{g} cannot be read (it has more than one name (a hard link)): ./src/two.rs")),
     ] {
         refused(&rule(&wt, &["--commit", C1, "--guard", guard]), "audit-mem", &why);
     }

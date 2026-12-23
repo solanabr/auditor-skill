@@ -6,7 +6,8 @@
 //!   `#[derive(Accounts)]` structs and their constraints, PDAs, raw arithmetic,
 //!   panic sites, unsafe blocks, CPIs, remaining-accounts access, and every
 //!   function) as one JSON object; with `--workflows` it also reads
-//!   `.github/workflows/*.yml` into trigger → job → step facts ([`workflow`]).
+//!   `.github/workflows/*.yml` and `*.yaml` into trigger → job → step facts
+//!   ([`workflow`]).
 //! * [`mem`] — a SQLite findings store for cross-audit memory: exact dedup,
 //!   regression detection, false-positive suppression, and warm re-audits.
 //!

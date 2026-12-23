@@ -299,8 +299,9 @@ pub fn json_text(json: String) -> String {
 
 /// A path argument that passed the grammar: as given (`arg`), as given less one
 /// leading `./` (`raw`), and its components (none for `.`, the working directory
-/// itself). `check` names it as given in a refusal, as `confine_path` does; a
-/// tool's own messages name the path it reads, `raw`.
+/// itself). `check` names it as given in a refusal, as `confine_path` does, and so
+/// does a tool that refuses what `check` found there; the messages of `--out` name
+/// the file it writes, `raw`.
 pub struct Rel {
     pub arg: Vec<u8>,
     pub raw: Vec<u8>,
@@ -1017,8 +1018,11 @@ impl Git {
     /// `confine_git_walk` from `start` up to `/`: in each directory `.git`, then
     /// the directory itself as a bare repository, up to the first git takes. A
     /// `.git` file names the directory to look at instead, and git goes no
-    /// further whatever it finds there; a `.git` that is neither a file nor a
-    /// directory is passed over.
+    /// further whatever it finds there. A `.git` that is neither a file nor a
+    /// directory (a named pipe, say) is passed over, as git 2.53 and earlier pass
+    /// over it; git 2.54 and later stop there (`no_repository`). The walk goes on
+    /// for both: stopping would miss what git 2.53 opens above, and with a later
+    /// git it can only refuse more.
     fn walk(&self, start: &Path) -> Result<(), String> {
         let mut p = start.to_path_buf();
         loop {

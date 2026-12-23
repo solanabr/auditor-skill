@@ -11,11 +11,17 @@
 //! and SQLite runs in its defensive mode, with triggers and views off and
 //! `trusted_schema` off, so a crafted store cannot run anything through its
 //! schema. Each writer writes in one transaction that takes the write lock before
-//! it reads, so writers that meet wait for each other.
+//! it reads, so writers that meet wait for each other. A reader holds the shared
+//! lock from its open to its end, so no write lands while it reads.
 
 use std::collections::HashMap;
+use std::fs::{File, OpenOptions};
+use std::io;
+use std::ops::Deref;
+use std::os::fd::AsRawFd;
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::Result;
 use rusqlite::config::DbConfig;
@@ -329,15 +335,17 @@ fn verify_schema(conn: &Connection) -> Result<Vec<String>> {
 }
 
 /// Opens a store that exists for reading only: read-only, through no symbolic
-/// link, never made or written (`query_only`), hardened as `harden` does. It is
-/// opened with no lock (`file:<path>?mode=ro&nolock=1`): SQLite takes none and
-/// makes no file beside the store; it cannot read a WAL without one, so a store
-/// in WAL mode or with a `-wal` beside it is refused; and a `-journal` that a
-/// write left unfinished, one SQLite reads as hot (`unfinished_write`), is
-/// refused, since only a writer can roll it back. It must hold every table of
-/// audit-mem's and nothing else. `path` is relative, of the letters, digits and
-/// `._/-` that a store's path holds.
-pub fn open_read_only(path: &Path) -> Result<Connection> {
+/// link, never made or written (`query_only`), hardened as `harden` does. SQLite
+/// itself opens it with no lock (`file:<path>?mode=ro&nolock=1`), so it makes no
+/// file beside the store; it cannot read a WAL without one, so a store in WAL mode
+/// or with a `-wal` beside it is refused, one put there after the caller's checks
+/// included; and a `-journal` that a write left unfinished, one SQLite reads as hot
+/// (`unfinished_write`), is refused, since only a writer can roll it back. The
+/// shared lock SQLite would take is taken here instead (`shared_lock`), before
+/// anything is read, and held until the `Reader` is dropped, so all it reads is one
+/// state of the store. It must hold every table of audit-mem's and nothing else.
+/// `path` is relative, of the letters, digits and `._/-` that a store's path holds.
+pub fn open_read_only(path: &Path) -> Result<Reader> {
     let name = path
         .to_str()
         .filter(|p| {
@@ -353,6 +361,7 @@ pub fn open_read_only(path: &Path) -> Result<Connection> {
             | OpenFlags::SQLITE_OPEN_NOFOLLOW
             | OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )?;
+    let lock = shared_lock(path)?;
     harden(&conn)?;
     conn.execute_batch("PRAGMA query_only = ON;")?;
     let tables = verify_schema(&conn)?;
@@ -363,7 +372,106 @@ pub fn open_read_only(path: &Path) -> Result<Connection> {
             )));
         }
     }
-    Ok(conn)
+    Ok(Reader { conn, _lock: lock })
+}
+
+/// A store open for reading (`open_read_only`), used as its connection. The
+/// connection is closed before the file its lock is held through.
+pub struct Reader {
+    conn: Connection,
+    _lock: File,
+}
+
+impl Deref for Reader {
+    type Target = Connection;
+
+    fn deref(&self) -> &Connection {
+        &self.conn
+    }
+}
+
+/// The bytes of a database file SQLite's unix locks are taken on (`PENDING_BYTE`,
+/// `SHARED_FIRST` and `SHARED_SIZE`): a reader holds a read lock on the shared
+/// range, and a writer takes a write lock on all of it before it changes the file.
+const PENDING_BYTE: libc::off_t = 0x4000_0000;
+const SHARED_FIRST: libc::off_t = PENDING_BYTE + 2;
+const SHARED_SIZE: libc::off_t = 510;
+
+/// The shared lock on the store at `path`, taken as SQLite takes it (`unixLock`):
+/// a read lock on the pending byte, which a writer waiting for the readers to end
+/// holds, then one on the shared range, then the pending byte let go. It waits up
+/// to `BUSY` for a writer. The lock lasts while the file returned is open, and
+/// while this process closes no other descriptor of the store: closing any one
+/// lets go every lock the process has on the file, so the connection is opened
+/// before the lock is taken and closed after the last read.
+fn shared_lock(path: &Path) -> Result<File> {
+    let failed =
+        |e: io::Error| anyhow::anyhow!("it cannot be locked: {}", confine::os_message(&e));
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+        .map_err(failed)?;
+    let until = Instant::now() + BUSY;
+    loop {
+        if set_lock(&file, libc::F_RDLCK as libc::c_short, PENDING_BYTE, 1).map_err(failed)? {
+            let shared = set_lock(
+                &file,
+                libc::F_RDLCK as libc::c_short,
+                SHARED_FIRST,
+                SHARED_SIZE,
+            );
+            set_lock(&file, libc::F_UNLCK as libc::c_short, PENDING_BYTE, 1).map_err(failed)?;
+            if shared.map_err(failed)? {
+                return Ok(file);
+            }
+        }
+        if Instant::now() >= until {
+            return Err(anyhow::anyhow!("database is locked"));
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// Sets the lock `kind` on `len` bytes of `file` from `start`, without waiting:
+/// false when another process holds one against it, or for the other errors
+/// SQLite takes for a busy lock.
+fn set_lock(
+    file: &File,
+    kind: libc::c_short,
+    start: libc::off_t,
+    len: libc::off_t,
+) -> io::Result<bool> {
+    // SAFETY: an all-zero flock is valid.
+    let mut lock: libc::flock = unsafe { std::mem::zeroed() };
+    lock.l_type = kind;
+    lock.l_whence = libc::SEEK_SET as libc::c_short;
+    lock.l_start = start;
+    lock.l_len = len;
+    // SAFETY: the descriptor is `file`'s, open for the whole call, and F_SETLK only
+    // reads `lock`, a flock this function owns.
+    let set = unsafe {
+        libc::fcntl(
+            file.as_raw_fd(),
+            libc::F_SETLK,
+            &lock as *const libc::flock,
+        )
+    };
+    if set != -1 {
+        return Ok(true);
+    }
+    let e = io::Error::last_os_error();
+    match e.raw_os_error() {
+        Some(
+            libc::EACCES
+            | libc::EAGAIN
+            | libc::EBUSY
+            | libc::EINTR
+            | libc::ENOLCK
+            | libc::ETIMEDOUT,
+        ) => Ok(false),
+        _ => Err(e),
+    }
 }
 
 /// Whether `e` is SQLite's refusal to read a store beside a `-journal` it reads
@@ -401,7 +509,7 @@ pub fn message(e: &anyhow::Error) -> String {
     causes.join(": ")
 }
 
-/// How long a writer waits for the store while another writer holds it.
+/// How long a call waits for the store while another holds it.
 const BUSY: Duration = Duration::from_secs(5);
 
 /// Opens a store that exists for reading and writing, through no symbolic link

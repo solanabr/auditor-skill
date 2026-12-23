@@ -144,7 +144,11 @@ a byte outside ASCII, which another spelling may open), with that directory, as
 rustc may find the file elsewhere. A directory spelled in other letters counts as
 the one the walk entered, as a filesystem that ignores case opens it. For an
 `include!` of a name that is not a string literal, such as
-`concat!(env!("OUT_DIR"), …)`, the file that has it is listed.
+`concat!(env!("OUT_DIR"), …)`, the file that has it is listed. The file of a plain
+`mod x;`, `x.rs` or `x/mod.rs`, is listed only where it may lie in a directory the
+walk did not enter (`mod target;` beside a `target/` cargo built in), at both
+places audit-scan tries, unless the walk parsed the other of the two there; one the
+walk found nowhere is not, since a `cfg` may leave the module out.
 
 The files are parsed in a child: audit-scan starts itself, by the path it runs
 from, with `--internal-parse-stdin` as its only argument, no environment and `/`
@@ -442,8 +446,8 @@ Exit: 0 done · 1 the output cannot be written · 2 refused, with one stderr lin
   ],
 
   // workflows read by `--workflows` (empty without it): each
-  // `.github/workflows/*.yml` as trigger -> job -> step facts. Absent optional
-  // scalars (name/if/uses/run) are left out.
+  // `.github/workflows/*.yml` and `*.yaml` as trigger -> job -> step facts. Absent
+  // optional scalars (name/if/uses/run) are left out.
   "workflows": [
     { "file": "string", "name": "string",
       "triggers": ["string"],        // event names under `on:`
@@ -469,8 +473,9 @@ Exit: 0 done · 1 the output cannot be written · 2 refused, with one stderr lin
   // every directory the walk did not enter (one it does not enter, above, or one
   // nested too deeply), every symbolic link it did not follow, every `*.rs` file
   // it did not parse, every file a parsed one brings in by `#[path]` or
-  // `include!` that it did not parse, and every workflow file `--workflows` could
-  // not read or parse whole, with why.
+  // `include!` that it did not parse, or by a plain `mod` from a directory it did
+  // not enter, and every workflow file `--workflows` could not read or parse
+  // whole, with why.
   "skipped": [
     { "file": "string", "reason": "string" }
   ]
@@ -670,11 +675,14 @@ rules are those of `scripts/lib/confine.sh` and `scripts/rundir.sh`, in
   off, `trusted_schema` off, temporary tables in memory and no value read or written
   past 1 MiB (`SQLITE_LIMIT_LENGTH`; the writers store at most 4096 bytes a field).
 - `warm`, `check` and `regressions` open the store read-only (`SQLITE_OPEN_READ_ONLY`,
-  `PRAGMA query_only=ON`) and with no lock (`file:<store>?mode=ro&nolock=1`: SQLite
-  takes none and makes no file beside the store, and cannot read a WAL without a
-  lock, so it refuses one beside the store too), and never make the file or write
-  the schema. Beside a `-journal` SQLite reads as hot, a write that stopped before
-  it finished, they read nothing: after asking twice more, 100 ms apart (a write
+  `PRAGMA query_only=ON`), and never make the file or write the schema. SQLite opens
+  it with no lock of its own (`file:<store>?mode=ro&nolock=1`: it makes no file beside
+  the store, and cannot read a WAL without a lock, so it refuses one beside the store
+  too); audit-mem takes SQLite's shared lock on the file itself before it reads, waiting
+  up to 5 s for a writer, and holds it to the end of the call, so a write waits for the
+  readers and each answer comes from one state of the store. Beside a `-journal`
+  SQLite reads as hot, a write that stopped before it finished, they read nothing:
+  after asking twice more, 100 ms apart (a write
   ending just then looks the same for a moment), each prints `audit-mem: error:
   <store>: a write to it did not finish (its -journal holds what that write
   replaced), so it is not read; audit-mem init --contract=1 rolls the write back`
