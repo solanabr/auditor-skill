@@ -644,6 +644,26 @@ check "in strict mode a repository with alternates is refused" \
 lib "$RW" 'confine_repo alt R; printf "%s" "$CONFINE_BARE"'
 check "... and in default mode read, with one note" \
   test "$RC|$(cat "$T/out")|$(cat "$T/err")" = "0|false|test: note: R borrows objects from another repository (objects/info/alternates), so its history is read from there too; strict mode refuses this (Rule 11f)"
+# An alternates file that names no object directory borrows nothing, so it is no alternates: Claude Code's
+# Linux sandbox writes an empty one into every repository it opens, and strict mode must still read those.
+# A blank line or a comment names no directory either; any other line does, and keeps the refusal above.
+for d in altempty altblank altcomment altnamed; do mkrepo "$RW/$d"; put "$RW/$d" f "$d"; commit "$RW/$d" -m "$d"; done
+: > "$RW/altempty/.git/objects/info/alternates"
+printf '\n# no object directory\n\n' > "$RW/altblank/.git/objects/info/alternates"
+printf '# written by a sandbox' > "$RW/altcomment/.git/objects/info/alternates"
+printf '# a comment\n%s/.git/objects\n' "$O" > "$RW/altnamed/.git/objects/info/alternates"
+for d in altempty altblank altcomment; do
+  AUDITOR_STRICT=1 D=$d lib "$RW" 'confine_repo "$D" R; printf "%s" "$CONFINE_BARE"'
+  check "in strict mode a repository whose alternates file names no object directory is read ($d)" out_is false
+  D=$d lib "$RW" 'confine_repo "$D" R; printf "%s" "$CONFINE_BARE"'
+  check "... and in default mode too, with no note ($d)" out_is false
+done
+AUDITOR_STRICT=1 lib "$RW" 'confine_repo altnamed R'
+check "in strict mode a file with a comment and an object directory is still refused" \
+  refused 'R borrows objects from another repository (objects/info/alternates); audit a full copy: altnamed'
+lib "$RW" 'confine_repo altnamed R; printf "%s" "$CONFINE_BARE"'
+check "... and in default mode read, with one note" \
+  test "$RC|$(cat "$T/out")|$(cat "$T/err")" = "0|false|test: note: R borrows objects from another repository (objects/info/alternates), so its history is read from there too; strict mode refuses this (Rule 11f)"
 lib "$RW" 'confine_repo wtree R'
 check "a repository whose work tree is elsewhere is refused" refused 'R is not the top level of its repository: wtree'
 AUDITOR_STRICT=1 lib "$RW" 'confine_repo grafted R'
