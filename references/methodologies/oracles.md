@@ -262,9 +262,10 @@ grep -rn -E "clock\.key\(\)|sysvar::clock::ID" programs/   # is the passed clock
 ## 11. Thin-market / derivative pricing — underlying, never spot
 
 Any asset that is collateralizable, marginable, or borrowable against, whose external
-market depth is thin, must be priced via TWAP or `max(spot, TWAP)` for collateral (and
-`min(spot, TWAP)` for debt) — never spot alone. This is the Mango lesson: pushing a
-low-liquidity spot/vAMM mark and borrowing against it is cheap.
+market depth is thin, must be priced via TWAP or `min(spot, TWAP)` for collateral (and
+`max(spot, TWAP)` for debt) — never spot alone. This is the Mango lesson: pushing a
+low-liquidity spot/vAMM mark and borrowing against it is cheap. With the two sides swapped,
+the pushed spot is the price the collateral gets.
 
 Related and stricter: **LP tokens, LST/derivative tokens, and vault shares must be priced
 from their underlying reserves, never from a spot market for the wrapper.** A flash loan
@@ -273,11 +274,12 @@ supply)`. Redemption math especially must never consume a price that is itself a
 of the position being closed.
 
 **Auditor check**
-- PASS: thin-market collateral uses TWAP or conservative `max/min(spot, TWAP)`; LP/LST/share
+- PASS: thin-market collateral uses TWAP or conservative `min/max(spot, TWAP)`; LP/LST/share
   prices derive from underlying reserves; redemption price is independent of the redeemer's
   own transaction.
-- FAIL: spot-only pricing on a thin or collateralizable asset; an LP/derivative priced off
-  a swappable spot; a redemption curve that reads the same spot the user just moved.
+- FAIL: spot-only pricing on a thin or collateralizable asset; collateral at the higher of
+  spot and TWAP, or debt at the lower; an LP/derivative priced off a swappable spot; a redemption
+  curve that reads the same spot the user just moved.
 
 ```
 grep -rn -E "spot|twap|TWAP|lp_.*price|share.*price|reserve" programs/
