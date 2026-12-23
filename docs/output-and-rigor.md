@@ -143,6 +143,7 @@ Like a real firm, the client-facing report issues no "safe to deploy" guarantee 
 | Threat-model bootstrap evidence | `audit_<n>/bootstrap/` (`history.md` · `inputs.tsv` · `inputs/` · `diffs/`) |
 | Remediation roadmap | `audit_<n>/roadmap.md` |
 | Per-instruction worksheets | `audit_<n>/worksheets/{instruction}.md` |
+| A reviewer agent's own verdicts, when it keeps them | `audit_<n>/findings/<agent>.md` |
 | Incident (hunt/respond) | `incident_<n>/INCIDENTS.json` · `INCIDENT_REPORT.md` · `RESPONSE-INC-<n>.<k>.md` · `LEDGER.md` |
 | Incident PoC / patch | `incident_<n>/poc/INC-<n>.<k>/` · `incident_<n>/patches/INC-<n>.<k>.patch` |
 
