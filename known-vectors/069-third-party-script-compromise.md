@@ -14,7 +14,7 @@ Analytics/chat/tracking script compromised — silently exfiltrates user data fr
 
 **Step 1: Inventory all third-party scripts**
 ```
-grep -rn --include="*.tsx" --include="*.ts" -iE "gtag|analytics|hotjar|intercom|crisp|mixpanel|segment|amplitude|sentry" apps/web/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" --include="*.ts" -iE "gtag|analytics|hotjar|intercom|crisp|mixpanel|segment|amplitude|sentry" .
 ```
 - Record: Complete list of third-party scripts
 
@@ -25,14 +25,14 @@ grep -rn --include="*.tsx" --include="*.ts" -iE "gtag|analytics|hotjar|intercom|
 
 **Step 3: Check for CSP restrict on third-party scripts**
 ```
-grep -rn --include="*.ts" "script-src" apps/ | head -5
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "script-src" .
 ```
 - ✅ PASS: CSP `script-src` whitelists only known third-party domains
 - ❌ FAIL: CSP allows `'unsafe-eval'` or no CSP at all
 
 **Step 4: Check for third-party script sandboxing**
 ```
-grep -rn --include="*.tsx" "sandbox\|allow-scripts\|iframe" apps/web/ | grep -i "third\|analytics\|track"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" "sandbox\|allow-scripts\|iframe" . | grep -i "third\|analytics\|track"
 ```
 - ✅ PASS: Third-party scripts loaded in sandboxed iframes where possible
 - ⚠️ PARTIAL: Scripts loaded directly but from well-known providers
@@ -40,7 +40,7 @@ grep -rn --include="*.tsx" "sandbox\|allow-scripts\|iframe" apps/web/ | grep -i 
 **Step 5: Check for data available to third-party scripts**
 ```
 # Can third-party scripts access wallet data, tokens, or private keys?
-grep -rn --include="*.tsx" "window\.\|global\.\|document\.cookie" apps/web/ | grep -v node_modules | head -10
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" "window\.\|global\.\|document\.cookie" .
 ```
 - ✅ PASS: Sensitive data not on window/global scope where third-party scripts could read it
 - ❌ FAIL: Wallet keys or auth tokens accessible on window object

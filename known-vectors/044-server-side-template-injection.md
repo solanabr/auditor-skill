@@ -14,7 +14,7 @@ User input rendered in template engine — `{{ 7*7 }}` becomes `49`, `{{ system(
 
 **Step 1: Check for template engines**
 ```
-grep -rn --include="*.ts" -iE "ejs|handlebars|pug|nunjucks|mustache|render\(|template\(" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "ejs|handlebars|pug|nunjucks|mustache|render\(|template\(" .
 ```
 - If no template engine: N/A (Next.js uses React, not server templates)
 - If template engine: proceed
@@ -22,14 +22,14 @@ grep -rn --include="*.ts" -iE "ejs|handlebars|pug|nunjucks|mustache|render\(|tem
 **Step 2: Check if user input is in template variables**
 ```
 # For each render call: is user input directly in the template context?
-grep -rn --include="*.ts" -A5 "render(" apps/backend/ | grep "req\.\|body\.\|query\."
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A5 "render(" . | grep "req\.\|body\.\|query\."
 ```
 - ✅ PASS: User input only in safe context (HTML-escaped template variables)
 - ❌ FAIL: User input in raw/unescaped template blocks (`{{{ }}}`, `<%- %>`)
 
 **Step 3: Check for dynamic template compilation**
 ```
-grep -rn --include="*.ts" "compile\(.*req\|Template\(.*req\|render.*string.*req" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "compile\(.*req\|Template\(.*req\|render.*string.*req" .
 ```
 - ✅ PASS: No dynamic template compilation with user input
 - ❌ FAIL: User input used in template string that gets compiled

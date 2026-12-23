@@ -14,14 +14,14 @@ No rate limiting → attacker hammers login endpoint with password lists, or abu
 
 **Step 1: Check for rate limiting middleware**
 ```
-grep -rn --include="*.ts" -iE "rate.*limit|rateLimit|express-rate-limit|@nestjs/throttler" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "rate.*limit|rateLimit|express-rate-limit|@nestjs/throttler" .
 ```
 - If none: ❌ FAIL (no rate limiting at all)
 - If found: proceed
 
 **Step 2: Check rate limit configuration**
 ```
-grep -rn --include="*.ts" -A10 "rateLimit\|RateLimit" apps/backend/ | head -40
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "rateLimit\|RateLimit" .
 ```
 - ✅ PASS: Rate limits configured with reasonable windows and max requests
 - ⚠️ PARTIAL: Rate limiting exists but very permissive (e.g., 10000 req/min)
@@ -32,8 +32,9 @@ grep -rn --include="*.ts" -A10 "rateLimit\|RateLimit" apps/backend/ | head -40
 # - Authentication / wallet verification
 # - Swap execution
 # - Withdrawal
-# - Fund creation
-grep -rn --include="*.ts" -iE "swap|withdraw|login|auth|create.*fund" apps/backend/src/routes/ | head -10
+# - Account, pool or vault creation
+# The files that hold them: open each one that defines a route
+grep -rl --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "swap|withdraw|login|auth|create.*(fund|account|pool|vault)" .
 ```
 - ✅ PASS: All mutation/sensitive endpoints have rate limiting
 - ❌ FAIL: Sensitive endpoints without rate limiting
@@ -42,15 +43,15 @@ grep -rn --include="*.ts" -iE "swap|withdraw|login|auth|create.*fund" apps/backe
 ```
 # Global rate limiting is a start but per-endpoint is better
 # (login should be more restrictive than read endpoints)
-grep -rn --include="*.ts" "app\.use.*rateLimit" apps/backend/ | wc -l
-grep -rn --include="*.ts" "router\.\(post\|put\|delete\).*rateLimit\|rateLimit.*router\.\(post\|put\|delete\)" apps/backend/ | wc -l
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "app\.use.*rateLimit" . | wc -l
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "router\.\(post\|put\|delete\).*rateLimit\|rateLimit.*router\.\(post\|put\|delete\)" . | wc -l
 ```
 - ✅ PASS: Per-endpoint rate limits on sensitive routes
 - ⚠️ PARTIAL: Global rate limit only (same limit for all routes)
 
 **Step 5: Check for IP-based vs key-based limiting**
 ```
-grep -rn --include="*.ts" "keyGenerator\|key.*req\.\|identifier" apps/backend/ | head -5
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "keyGenerator\|key.*req\.\|identifier" .
 ```
 - ✅ PASS: Rate limiting by wallet address or API key (not just IP — NAT users share IP)
 - ⚠️ PARTIAL: IP-based only (functional but imprecise)

@@ -14,21 +14,21 @@ User input in response headers contains `\r\n` — attacker injects headers or b
 
 **Step 1: Find all setHeader/writeHead calls**
 ```
-grep -rn --include="*.ts" "setHeader\|writeHead\|res\.header\|res\.set(" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "setHeader\|writeHead\|res\.header\|res\.set(" .
 ```
 - Record: All header-setting operations
 
 **Step 2: Check for user input in headers**
 ```
 # For each header set: does the value come from user input?
-grep -rn --include="*.ts" -B3 "setHeader\|res\.header" apps/backend/ | grep "req\.\|body\.\|query\.\|params\."
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -B3 "setHeader\|res\.header" . | grep "req\.\|body\.\|query\.\|params\."
 ```
 - ✅ PASS: No user input in response headers
 - ❌ FAIL: User input in header values without newline stripping
 
 **Step 3: Check for newline filtering**
 ```
-grep -rn --include="*.ts" -iE "\\\\r|\\\\n|replace.*newline" apps/backend/ | grep -i "header"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "\\\\r|\\\\n|replace.*newline" . | grep -i "header"
 ```
 - ✅ PASS: If user input in headers, newlines (`\r`, `\n`) are stripped
 - ❌ FAIL: User input in headers without filtering

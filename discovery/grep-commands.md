@@ -3,6 +3,8 @@
 > Consolidated command library for the auditor-skill.  
 > Every command uses tools available inside the VS Code agent (grep_search, run_in_terminal).  
 > Commands are grouped by **what they detect**.
+>
+> The `programs/`, `apps/backend/` and `apps/web/` paths below are the defaults of [file-map.md](file-map.md). When the target's code lives elsewhere, use the paths of the Layout table in `audit_<n>/intake.md` §1 (or those discovery found) in their place: a pattern whose directory does not exist finds nothing, which is not a PASS.
 
 ---
 

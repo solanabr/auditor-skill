@@ -14,7 +14,7 @@ Change `userId=123` to `userId=124` in request — access/modify another user's 
 
 **Step 1: Find all routes that accept resource identifiers**
 ```
-grep -rn --include="*.ts" "req\.params\.\|req\.query\.\|req\.body\." apps/backend/src/routes/ | grep -iE "id|address|wallet|fund|user"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "req\.params\.\|req\.query\.\|req\.body\." . | grep -iE "id|address|wallet|fund|user"
 ```
 - Record: Every endpoint that accepts an ID or address
 
@@ -28,14 +28,14 @@ grep -rn --include="*.ts" "req\.params\.\|req\.query\.\|req\.body\." apps/backen
 
 **Step 3: Check wallet address authentication**
 ```
-grep -rn --include="*.ts" -iE "walletAddress|wallet.*verified|auth.*middleware\|verifySignature" apps/backend/src/routes/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "walletAddress|wallet.*verified|auth.*middleware\|verifySignature" .
 ```
 - ✅ PASS: Wallet address comes from verified signature, NOT from request body
 - ❌ FAIL: Backend trusts `req.body.walletAddress` without signature verification
 
 **Step 4: Check for authorization middleware**
 ```
-grep -rn --include="*.ts" "middleware\|auth\|protect\|guard" apps/backend/src/routes/ | head -20
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "middleware\|auth\|protect\|guard" .
 ```
 - ✅ PASS: Auth middleware extracts user identity from cryptographic proof
 - ❌ FAIL: No auth middleware, or identity from unverified header/body field
@@ -44,7 +44,7 @@ grep -rn --include="*.ts" "middleware\|auth\|protect\|guard" apps/backend/src/ro
 ```
 # Can user A's wallet access user B's fund data by knowing the fund address?
 # Each data endpoint should filter by the authenticated wallet
-grep -rn --include="*.ts" -B5 "find(" apps/backend/src/routes/ | grep -iE "walletAddress\|manager\|investor"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -B5 "find(" . | grep -iE "walletAddress\|manager\|investor"
 ```
 - ✅ PASS: All queries include the authenticated wallet as a filter condition
 - ❌ FAIL: Queries filter only by the resource ID (any authenticated user can access any resource)

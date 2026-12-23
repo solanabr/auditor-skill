@@ -19,7 +19,8 @@
 #     running this suite, when they differ), which must print the same: each case exits as written with its
 #     one stderr line, prints nothing on stdout, starts no program the fixture's config names and changes
 #     nothing in the working directory;
-#   - the corpus: every --include, --exclude and --exclude-dir glob is quoted; the items #33 added each give a
+#   - the corpus: every --include, --exclude and --exclude-dir glob is quoted; no known vector and no FULL-AUDIT
+#     step names an apps/ path, which other layouts do not have; the items #33 added each give a
 #     PASS and a FAIL clause; the locators of RS-022 and AI-036..AI-039 run as written under failglob.
 # Usage (from the repo root): bash scripts/tests/test-recipes.sh
 # Needs bash >= 3.2, git, awk, sed, grep, find, cmp. No network.
@@ -1031,6 +1032,12 @@ else ko "a corpus call of a tool no command pre-approves sits in a step that doe
   known-vectors discovery references templates) > "$T/unquoted.txt" 2>&1
 if [ "$?" = 1 ]; then ok "every --include, --exclude and --exclude-dir glob in the corpus is quoted"
 else ko "a corpus --include, --exclude or --exclude-dir glob is left unquoted"; sed 's/^/#   /' "$T/unquoted.txt" | cut -c1-220; fi
+# No known vector and no step of FULL-AUDIT.md searches an apps/ directory: on a repository laid out another way
+# that search finds nothing, which reads as a PASS. They search from the root (known-vectors/INDEX.md, "Where the
+# recipes search").
+(cd "$ROOT" && grep -nE '(^|[^A-Za-z0-9_.-])apps/' FULL-AUDIT.md known-vectors/[0-9]*.md) > "$T/layout.txt" 2>&1
+if [ "$?" = 1 ]; then ok "no known vector or FULL-AUDIT step names a fixed apps/ path"
+else ko "a known vector or FULL-AUDIT step names a fixed apps/ path"; sed 's/^/#   /' "$T/layout.txt" | cut -c1-220; fi
 # The items #33 added each give a PASS and a FAIL clause, and the locators of RS-022 and AI-036..AI-039 run as
 # written under failglob (a glob left unquoted stops them, as zsh would) from a tree's root: each lists the line
 # planted for it, and the AI locators skip node_modules/. AI-036's lists each way a key-holding signer signs that

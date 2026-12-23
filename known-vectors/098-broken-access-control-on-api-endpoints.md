@@ -14,7 +14,7 @@ User A can access/modify User B's data by changing an ID parameter. Or regular u
 
 **Step 1: Find all endpoints that take user/fund identifiers**
 ```
-grep -rn --include="*.ts" "params\.\|req\.params\.\|req\.body.*[Ii]d\|req\.body.*address\|req\.body.*wallet" apps/backend/src/routes/ | head -20
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "params\.\|req\.params\.\|req\.body.*[Ii]d\|req\.body.*address\|req\.body.*wallet" .
 ```
 - Record: All endpoints with user-provided resource IDs
 
@@ -22,14 +22,14 @@ grep -rn --include="*.ts" "params\.\|req\.params\.\|req\.body.*[Ii]d\|req\.body.
 ```
 # For each endpoint that takes an ID:
 # Does it verify the authenticated user owns/has access to that resource?
-grep -rn --include="*.ts" -A10 "router\.\(get\|post\|put\|delete\)" apps/backend/src/routes/ | grep -iE "walletAddress.*===\|owner.*===\|authorize\|belongs" | head -10
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "router\.\(get\|post\|put\|delete\)" . | grep -iE "walletAddress.*===\|owner.*===\|authorize\|belongs"
 ```
 - ✅ PASS: Every endpoint verifies authenticated user has access to the requested resource
 - ❌ FAIL: Endpoints return data based solely on provided ID (IDOR)
 
 **Step 3: Check for admin endpoint protection**
 ```
-grep -rn --include="*.ts" -iE "admin|manager|owner" apps/backend/src/routes/ | grep -iE "require\|check\|verify" | head -5
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "admin|manager|owner" . | grep -iE "require\|check\|verify"
 ```
 - ✅ PASS: Admin actions require admin role verification
 - ❌ FAIL: No role-based access control (anyone can call admin endpoints)
@@ -37,7 +37,7 @@ grep -rn --include="*.ts" -iE "admin|manager|owner" apps/backend/src/routes/ | g
 **Step 4: Check for wallet ownership verification**
 ```
 # Can any wallet claim to be an admin/manager?
-grep -rn --include="*.ts" "walletAddress\|managerAddress\|fundManager" apps/backend/src/routes/ | grep -iE "verify\|sign\|signature" | head -10
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "walletAddress\|managerAddress\|fundManager" . | grep -iE "verify\|sign\|signature"
 ```
 - ✅ PASS: Wallet address verified by signature check (can't impersonate)
 - ❌ FAIL: Wallet address taken from request body without signature verification

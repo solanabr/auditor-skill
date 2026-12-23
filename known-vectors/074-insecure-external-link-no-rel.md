@@ -14,20 +14,20 @@ category: frontend
 
 **Step 1: Find all external links with target="_blank"**
 ```
-grep -rn --include="*.tsx" 'target="_blank"' apps/web/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" 'target="_blank"' .
 ```
 - Record: All external links
 
 **Step 2: Check for rel attribute**
 ```
-grep -rn --include="*.tsx" 'target="_blank"' apps/web/ | grep -v "noopener"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" 'target="_blank"' . | grep -v "noopener"
 ```
 - ✅ PASS: Zero results — all `target="_blank"` links have `rel="noopener noreferrer"`
 - ❌ FAIL: Any `target="_blank"` without `rel="noopener noreferrer"`
 
 **Step 3: Check for Next.js Link component**
 ```
-grep -rn --include="*.tsx" "<Link.*target" apps/web/ | head -10
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" "<Link.*target" .
 ```
 - Note: Next.js 13+ automatically adds `rel="noopener noreferrer"` for external links with `target="_blank"`
 - ✅ PASS: Using Next.js Link component (auto-protection)

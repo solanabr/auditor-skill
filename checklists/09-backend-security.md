@@ -1,6 +1,6 @@
 # 09 — Backend Security Checklist
 
-> Domain: Express.js / Next.js route-handler backends (apps/backend/, apps/api/)  
+> Domain: Express.js / Next.js route-handler backends, wherever the repository keeps them (e.g. apps/backend/, apps/api/)  
 > Severity if missed: HIGH to MEDIUM  
 > References: OWASP Top 10, project backend-security instructions
 

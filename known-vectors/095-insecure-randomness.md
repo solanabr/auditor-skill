@@ -14,7 +14,7 @@ category: devops
 
 **Step 1: Find all randomness generation**
 ```
-grep -rn --include="*.ts" "Math\.random\|Math\.floor.*Math\.random" apps/backend/ | head -10
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "Math\.random\|Math\.floor.*Math\.random" .
 ```
 - Record: Where is Math.random used?
 
@@ -23,21 +23,21 @@ grep -rn --include="*.ts" "Math\.random\|Math\.floor.*Math\.random" apps/backend
 # For each Math.random usage:
 # SAFE: UI animations, jitter, non-security purposes
 # UNSAFE: Session tokens, nonces, CSRF tokens, passwords, IDs used for auth
-grep -rn --include="*.ts" -B3 "Math\.random" apps/backend/ | grep -iE "token|nonce|session|secret|id|key|random.*string" | head -5
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -B3 "Math\.random" . | grep -iE "token|nonce|session|secret|id|key|random.*string"
 ```
 - ✅ PASS: Math.random not used for any security purpose
 - ❌ FAIL: Math.random used for tokens, nonces, or security-sensitive values
 
 **Step 3: Check for crypto.randomBytes / crypto.getRandomValues**
 ```
-grep -rn --include="*.ts" "crypto\.randomBytes\|crypto\.getRandomValues\|randomUUID\|crypto\.random" apps/ | head -10
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "crypto\.randomBytes\|crypto\.getRandomValues\|randomUUID\|crypto\.random" .
 ```
 - ✅ PASS: Security-sensitive randomness uses `crypto.randomBytes()` or `crypto.getRandomValues()`
 - ❌ FAIL: No use of cryptographic randomness (Math.random for everything)
 
 **Step 4: Check frontend nonce/state generation**
 ```
-grep -rn --include="*.tsx" --include="*.ts" "Math\.random" apps/web/src/ | head -5
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" --include="*.ts" "Math\.random" .
 ```
 - ✅ PASS: No Math.random for security-sensitive values in frontend
 - ⚠️ PARTIAL: Math.random for UI purposes only (acceptable)

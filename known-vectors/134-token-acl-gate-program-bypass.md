@@ -23,7 +23,7 @@ Downstream, integrators inherit a **liveness** surface: every fresh token accoun
 
 **Step 1: Detect Token ACL usage and the role of this codebase**
 ```
-grep -rn -E "token_acl|token-acl|TACLkU6|MINT_CFG|gating_program|thaw_permissionless|freeze_permissionless|can_thaw_permissionless|can_freeze_permissionless|extra-account-metas|srfc.?37" programs/ apps/ packages/ clients/ 2>/dev/null
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --exclude-dir=.git --exclude-dir="audit_[0-9]*" -E "token_acl|token-acl|TACLkU6|MINT_CFG|gating_program|thaw_permissionless|freeze_permissionless|can_thaw_permissionless|can_freeze_permissionless|extra-account-metas|srfc.?37" .
 grep -rn -E "DefaultAccountState|default_account_state|AccountState::Frozen" programs/ 2>/dev/null
 ```
 - Record: is the codebase a **gate program** (implements `can_*_permissionless`), an **issuer** (creates `MintConfig`, holds `authority`), an **integrator** (accepts / moves an ACL-gated mint), or several. If no marker hits and no accepted mint has `DefaultAccountState=Frozen` with a Token ACL freeze authority, this vector is N/A.
@@ -53,7 +53,7 @@ grep -rn -E "seeds *= *\[|find_program_address|create_program_address" programs/
 
 **Step 5 (issuer): Configuration actually enforces the policy and its admin surface is governed**
 ```
-grep -rn -E "create_config|set_gating_program|set_authority|forfeit_freeze_authority|enable_permissionless" programs/ apps/ scripts/ clients/ 2>/dev/null
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --exclude-dir=.git --exclude-dir="audit_[0-9]*" -E "create_config|set_gating_program|set_authority|forfeit_freeze_authority|enable_permissionless" .
 ```
 - ✅ PASS: the mint has `DefaultAccountState=Frozen` **and** its freeze authority is the Token ACL PDA; `gating_program` is non-default and matches the audited gate; `set_gating_program` / `set_authority` / `forfeit_freeze_authority` are behind multisig / timelock and monitored; for block-lists a keeper (or documented reliance on the public) calls `freeze_permissionless` on newly listed owners
 - ❌ FAIL: `MintConfig` exists but freeze authority is held elsewhere (decorative ACL); `gating_program == default` with permissionless thaw enabled (effectively permissionless); a single hot key can swap the gate to `always-allow` or forfeit the authority; no enforcement keeper for the block-list

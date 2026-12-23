@@ -14,21 +14,21 @@ Attacker sets a known session ID → user logs in with that session → attacker
 
 **Step 1: Check for session usage**
 ```
-grep -rn --include="*.ts" -iE "express-session|session\(|cookie-session|connect.sid" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "express-session|session\(|cookie-session|connect.sid" .
 ```
 - If no sessions: N/A (token-based auth like JWT is not vulnerable)
 - If sessions: proceed
 
 **Step 2: Check for session regeneration on authentication**
 ```
-grep -rn --include="*.ts" "req.session.regenerate\|regenerate(" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "req.session.regenerate\|regenerate(" .
 ```
 - ✅ PASS: Session regenerated on login/authentication
 - ❌ FAIL: Session ID unchanged after authentication (fixation possible)
 
 **Step 3: Check session cookie attributes**
 ```
-grep -rn --include="*.ts" -A10 "session(" apps/backend/ | grep -iE "httpOnly|secure|sameSite"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "session(" . | grep -iE "httpOnly|secure|sameSite"
 ```
 - ✅ PASS: `httpOnly: true`, `secure: true`, `sameSite: 'strict'` or `'lax'`
 - ❌ FAIL: Missing any of these cookie security attributes

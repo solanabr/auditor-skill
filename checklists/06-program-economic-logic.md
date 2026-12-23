@@ -4,7 +4,7 @@
 > Severity if missed: CRITICAL to HIGH  
 > References: DeFi exploit history, MEV research, flash loan attacks, sandwich attacks
 
-Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{severity}]`, `[PARTIAL]`, or `[N/A]`.
+Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{severity}]`, `[PARTIAL]`, or `[N/A]`. Role and account names are examples, not rules: read "manager" as each privileged role the program defines, "investor" as each user, and "fund" as the state or pooled account they act on (a vault, pool, market or treasury).
 
 > **Feature-gated sections (advisory load).** Several sections here are feature-specific: if the feature is *provably absent* (zero grep hits, and, for a marker a prescan array covers, that array empty; an empty array alone is not proof — see `references/orchestration/pre-scan.md`), you may spot-defer the section and render its items `[N/A — feature absent: <marker>]`. This is a token-efficiency layer only — **every item still gets a verdict per Rule 0**, and the section reopens the instant a manual read surfaces the feature.
 >
@@ -21,11 +21,11 @@ Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{seve
 
 ## 6.1 — Flash Loan Attacks
 
-- [ ] **ECON-001**: Can an attacker flash-borrow tokens, deposit into the fund, inflate the NAV, and withdraw in the same transaction?
+- [ ] **ECON-001**: Can an attacker flash-borrow tokens, deposit into the pool or vault, inflate the value its shares are priced from (NAV, exchange rate, reserves), and withdraw in the same transaction?
 - [ ] **ECON-002**: Is there a deposit cooldown before withdrawal is allowed? (Prevents atomic deposit→withdraw exploitation)
 - [ ] **ECON-003**: Is share minting delayed by at least one slot/block from deposit? (Prevents same-slot manipulation)
 - [ ] **ECON-004**: Can an attacker flash-borrow SOL, deposit, get shares, and use shares as collateral elsewhere in the same tx?
-- [ ] **ECON-005**: NAV attestation — can it be updated and exploited in the same transaction?
+- [ ] **ECON-005**: Attested or stored price (NAV, exchange rate, index) — can it be updated and exploited in the same transaction?
 
 ## 6.2 — Sandwich & MEV Attacks
 
@@ -47,38 +47,38 @@ Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{seve
 
 ## 6.4 — NAV Manipulation
 
-- [ ] **ECON-018**: Who attests the NAV? Manager? Oracle? Backend?
-- [ ] **ECON-019**: If manager attests NAV — manager can inflate NAV before new deposits (dilution vectors)
-- [ ] **ECON-020**: If manager attests NAV — manager can deflate NAV before withdrawals (steal from investors)
-- [ ] **ECON-021**: Is there a maximum NAV change per attestation? (Rate limiting on NAV changes)
-- [ ] **ECON-022**: Is there a verification mechanism for NAV accuracy? (On-chain oracle, multiple attestors, etc.)
-- [ ] **ECON-023**: NAV floor: can NAV be set to 0? What happens to share pricing?
-- [ ] **ECON-024**: NAV ceiling: can NAV be set to u64::MAX? Integer overflow in downstream calculations?
-- [ ] **ECON-025**: Stale NAV: deposits/withdrawals using outdated NAV — is there a freshness requirement?
+- [ ] **ECON-018**: Who sets the value that shares or claims are priced from (NAV, exchange rate, total assets)? A privileged role? Oracle? Backend?
+- [ ] **ECON-019**: If a privileged role attests that value — the role can inflate it before new deposits (dilution vectors)
+- [ ] **ECON-020**: If a privileged role attests that value — the role can deflate it before withdrawals (steal from depositors)
+- [ ] **ECON-021**: Is there a maximum change of the attested value (NAV) per attestation? (Rate limiting on its changes)
+- [ ] **ECON-022**: Is there a verification mechanism for the accuracy of the attested value (NAV)? (On-chain oracle, multiple attestors, etc.)
+- [ ] **ECON-023**: Floor: can the attested value (NAV) be set to 0? What happens to share pricing?
+- [ ] **ECON-024**: Ceiling: can the attested value (NAV) be set to u64::MAX? Integer overflow in downstream calculations?
+- [ ] **ECON-025**: Staleness: deposits/withdrawals using an outdated attested value (NAV) — is there a freshness requirement?
 
 ## 6.5 — Fee Exploitation
 
-- [ ] **ECON-026**: Can the manager set fees to extract more than documented? Verify on-chain max fee enforcement
-- [ ] **ECON-027**: Can the manager change fees after deposits are made? (Retroactive fee change)
-- [ ] **ECON-028**: Is there a timelock on fee changes? (Allow investors to withdraw before new fees take effect)
-- [ ] **ECON-029**: Can the manager extract fees by making wash trades (trade to themselves, charge fees on volume)?
+- [ ] **ECON-026**: Can the role that sets fees set them to extract more than documented? Verify on-chain max fee enforcement
+- [ ] **ECON-027**: Can that role change fees after deposits are made? (Retroactive fee change)
+- [ ] **ECON-028**: Is there a timelock on fee changes? (Allow users to withdraw before new fees take effect)
+- [ ] **ECON-029**: Can a fee recipient extract fees by making wash trades (trade to themselves, charge fees on volume)?
 - [ ] **ECON-030**: Management fee accrual — is it time-proportional or charged on operations?
 - [ ] **ECON-031**: Performance fee — is the high-water mark tracked to prevent double-charging on recovery?
-- [ ] **ECON-032**: Fee extraction order — are fees deducted before or after the investor's share calculation?
-- [ ] **ECON-033**: Can fees be extracted from fund assets without going through the fee instruction path? (Direct transfer CPI)
+- [ ] **ECON-032**: Fee extraction order — are fees deducted before or after the user's share calculation?
+- [ ] **ECON-033**: Can fees be extracted from pooled assets without going through the fee instruction path? (Direct transfer CPI)
 
 ## 6.6 — Manager Trust & Rug Pull Vectors
 
-- [ ] **ECON-034**: Can the manager swap all fund assets to a worthless token? (Protocol risk, not necessarily a bug)
-- [ ] **ECON-035**: Can the manager send fund tokens to their personal wallet via `pda_token_transfer`?
-- [ ] **ECON-036**: `pda_token_transfer` — are both source and destination constrained to be fund-owned accounts?
-- [ ] **ECON-037**: `pda_lamports_transfer` — are destinations constrained? Can manager drain SOL?
-- [ ] **ECON-038**: `pda_token_approve` — can manager approve a delegate on fund tokens? What's the limit?
-- [ ] **ECON-039**: `token_swap_vault` — can manager extract value via unfavorable swap routes?
-- [ ] **ECON-040**: Protocol CPI — can manager CPI into a malicious program to drain assets?
-- [ ] **ECON-041**: Is the whitelist for protocol CPI controlled by the same manager? (Fox guarding the henhouse)
-- [ ] **ECON-042**: Can manager add their own program to the whitelist and then drain via CPI?
-- [ ] **ECON-043**: Is there investor-side protection against manager misbehavior? (Timelock, multi-sig, withdrawal guarantee)
+- [ ] **ECON-034**: Can a privileged role swap all pooled assets to a worthless token? (Protocol risk, not necessarily a bug)
+- [ ] **ECON-035**: Can a privileged role send pooled tokens to its own wallet via an instruction that transfers out of a PDA-owned token account?
+- [ ] **ECON-036**: Each privileged PDA token transfer — are both source and destination constrained to be program-owned (PDA-authority) accounts?
+- [ ] **ECON-037**: Each privileged lamport transfer out of a PDA — are destinations constrained? Can the role drain SOL?
+- [ ] **ECON-038**: Each privileged token approve on a PDA-owned token account — can the role approve a delegate on pooled tokens? What's the limit?
+- [ ] **ECON-039**: Each privileged swap of pooled assets — can the role extract value via unfavorable swap routes?
+- [ ] **ECON-040**: Protocol CPI — can a privileged role CPI into a malicious program to drain assets?
+- [ ] **ECON-041**: Is the whitelist for protocol CPI controlled by the same role that makes the CPI? (Fox guarding the henhouse)
+- [ ] **ECON-042**: Can that role add its own program to the whitelist and then drain via CPI?
+- [ ] **ECON-043**: Is there user-side protection against misbehavior by a privileged role? (Timelock, multi-sig, withdrawal guarantee)
 
 ## 6.7 — Token-Related Exploits
 
@@ -94,7 +94,7 @@ Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{seve
 
 - [ ] **ECON-051**: Can an attacker make transactions too expensive for legitimate users? (Account bloat, compute unit exhaustion)
 - [ ] **ECON-052**: Can an attacker create many positions or withdrawals to make batch operations fail (out of compute)?
-- [ ] **ECON-053**: `pay_fund_investors` with many remaining_accounts — does it exhaust compute budget?
+- [ ] **ECON-053**: A batch payout or settlement over many remaining_accounts — does it exhaust compute budget?
 - [ ] **ECON-054**: Can an attacker spam small deposits to create many positions and bloat state?
 - [ ] **ECON-055**: Large Vec or array in state — can it grow unbounded and exceed account size limit?
 - [ ] **ECON-056**: Can an attacker lock funds by creating a state that prevents legitimate operations?

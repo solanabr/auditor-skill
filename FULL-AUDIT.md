@@ -32,7 +32,7 @@ Declare scope per OUTPUT-RULES Rule 0 + SKILL Scope-Gated Loading; record the Sc
 | 01–07 on-chain | yes/no | `.rs` / `Anchor.toml` |
 | 08–10 off-chain (TS/web) | yes/no | `.ts` / `.tsx` |
 | 14 python | yes/no | `.py` |
-| 15 general language | yes/no | `.go`/`.java`/`.rb`/`.php` |
+| 15 general language | yes/no | `.go`/`.java`/`.rb`/`.php`/other |
 | 19 AI-agent | yes/no | `.mcp.json` / agent SDK |
 | 20 off-chain Rust | yes/no | `.rs` outside `programs/` |
 | 11–13, 16–18 universal | yes in `full`; in a narrower scope, the ones SKILL.md Step 2 lists | any repo |
@@ -66,10 +66,10 @@ RECORD:
 ACTION: Use this run's own Layout table (audit_<n>/intake.md §1, Q39/Q44: where the code, the tests and the build files live, and the exclusions), and nothing from an earlier run's directory: intake copies an earlier layout into this table only on the human's yes.
 A run directory reused without a new intake holds an earlier run's table: offer it to the human as /auditor:intake step 4 offers an earlier table. On a yes, set each row's source in that intake.md to "reused from audit_<n> on the human's yes"; on anything else, replace the table there with the defaults. Record which under Earlier layout.
 With a table, also note each directory outside run directories with code in it that no row lists or excludes: the highest such directory (node_modules/, target/), not each one under it.
-Without a table, use the defaults in discovery/file-map.md, OR auto-discover:
-  1. List all .rs files under programs/
-  2. List all .ts/.tsx files under apps/backend/src/
-  3. List all .ts/.tsx files under apps/web/src/
+Without a table, use the defaults in discovery/file-map.md where they exist in the tree, AND auto-discover the rest:
+  1. List all .rs files, the on-chain crates (programs/ in an Anchor workspace) apart from the off-chain ones
+  2. List all .ts/.tsx/.js/.jsx files, by component: servers, web clients, scripts, shared packages
+  3. List all source files in other languages (.py, .go, .java, .rb, .php, ...)
   4. List all package.json files in the monorepo
   5. List all .env* files (should be in .gitignore)
   6. List all config files (tsconfig, anchor, cargo, turbo, etc.)
@@ -79,6 +79,7 @@ RECORD:
   - Total TS/TSX files: ___
   - Total instruction handlers: ___
   - Total API endpoints (backend routes + frontend API routes): ___
+  - Where each component lives (on-chain crates, servers, web clients, off-chain Rust, Python, other languages, AI agents): ___
   - Exclusions applied, each with its source from the Layout table (report §2.4 Out of Scope): ___
   - Directories outside run directories with code that no row of the Layout table lists or excludes, not reviewed (report §2.4): ___
 ```
@@ -152,7 +153,7 @@ After all instructions are reviewed individually, run the **cross-cutting** chec
 ### Step 1.1 — Per-Instruction Deep Review
 
 ```
-FOR EACH instruction file in programs/*/src/instructions/:
+FOR EACH instruction file of the on-chain crates (0.2; programs/*/src/instructions/ in the default layout):
 
   READ the full file (accounts struct + handler function)
 
@@ -166,7 +167,7 @@ FOR EACH instruction file in programs/*/src/instructions/:
   CHECK (from 02-access-control):
     - Signer present for value-moving operations
     - Signer linked to state via has_one
-    - Role appropriate (manager/investor/delegate/permissionless)
+    - Role appropriate: each privileged role the program defines, the user who owns the account, a delegate, or permissionless
 
   CHECK (from 03-arithmetic):
     - Every +, -, *, / operator — is it checked_*?
@@ -189,18 +190,17 @@ FOR EACH instruction file in programs/*/src/instructions/:
 ```
 AFTER all individual instructions reviewed:
 
-  1. Draw the withdrawal/redeem lifecycle from code (not docs)
-     - Which instruction sets each status variant? (adapt to your status enum name)
+  1. Draw each multi-step lifecycle from code, not docs (a withdrawal or redemption, an order, a loan, an auction, a proposal)
+     - Which instruction sets each status variant?
      - Are all transitions present? Any dead variants?
-     - Can withdrawals get stuck?
+     - Can user funds get stuck in any state?
 
-  2. Draw the overall protocol lifecycle
-     - Creation → deposits → operations → withdrawals → (closure?)
+  2. Draw the overall protocol lifecycle (e.g. creation → deposits → operations → withdrawals → closure)
      - Can every created account reach a terminal state?
 
-  3. Verify invariants
-     - total_shares == shares_mint.supply
-     - total_shares == Σ(investor_position.shares)
+  3. Verify the invariants of the context worksheets (Phase 0.5)
+     - Each stored total equals the supply or balance it tracks (e.g. total_shares == shares_mint.supply)
+     - Each stored total equals the sum of its per-user accounts (e.g. total_shares == Σ(position.shares))
      - Event emission for every financial operation
 
   RECORD: lifecycle diagrams + findings
@@ -214,9 +214,9 @@ AFTER understanding all instructions:
   1. Flash loan attack paths
   2. Sandwich/MEV attack paths
   3. First depositor attack scenario
-  4. NAV manipulation scenarios
+  4. Manipulation of each value that prices a deposit, a claim or a debt (NAV, share price, exchange rate, index, oracle price)
   5. Fee exploitation vectors
-  6. Manager rug pull analysis
+  6. Rug pull analysis for each privileged role: what it can take, redirect, freeze or reprice, and what limits it
   7. Token-specific exploits
   8. DoS attack vectors
 
@@ -225,7 +225,9 @@ AFTER understanding all instructions:
 
 ---
 
-## PHASE 2: OFF-CHAIN CODE AUDIT (Checklists 08-10)
+## PHASE 2: OFF-CHAIN CODE AUDIT (Checklists 08-10, 14, 15, 19, 20)
+
+Run each step whose checklist the Phase -1 table puts in scope. A step ends when every item of its checklist has a verdict. Take the files from Phase 0.2 (the Layout table, `discovery/file-map.md` where its defaults exist, or discovery). The searches below start at the repository root, so they work on any layout.
 
 ### Step 2.1 — TypeScript Safety Sweep (Checklist 08)
 
@@ -233,23 +235,23 @@ AFTER understanding all instructions:
 AUTOMATED GREP COMMANDS (run all):
 
   # any type ban
-  grep -rn ": any\b" --include="*.ts" --include="*.tsx" apps/ packages/
-  grep -rn "as any" --include="*.ts" --include="*.tsx" apps/ packages/
-  grep -rn "catch.*any" --include="*.ts" --include="*.tsx" apps/ packages/
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target ": any\b" --include="*.ts" --include="*.tsx" .
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "as any" --include="*.ts" --include="*.tsx" .
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "catch.*any" --include="*.ts" --include="*.tsx" .
 
   # error handling
-  grep -rn "catch (e)" --include="*.ts" apps/ | grep -v "unknown"
-  grep -rn "catch {}" --include="*.ts" apps/
-  grep -rn "catch.*{[[:space:]]*}" --include="*.ts" apps/
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "catch (e)" --include="*.ts" . | grep -v "unknown"
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "catch {}" --include="*.ts" .
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "catch.*{[[:space:]]*}" --include="*.ts" .
 
   # import safety
-  grep -rn "@coral-xyz/anchor" --include="*.ts" --include="*.tsx" apps/ packages/
-  grep -rn "require(" --include="*.ts" apps/
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "@coral-xyz/anchor" --include="*.ts" --include="*.tsx" .
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "require(" --include="*.ts" .
 
   # unsafe patterns
-  grep -rn "eval(" --include="*.ts" --include="*.tsx" apps/
-  grep -rn "Function(" --include="*.ts" --include="*.tsx" apps/
-  grep -rn "@ts-ignore\|@ts-nocheck" --include="*.ts" --include="*.tsx" apps/
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "eval(" --include="*.ts" --include="*.tsx" .
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "Function(" --include="*.ts" --include="*.tsx" .
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "@ts-ignore\|@ts-nocheck" --include="*.ts" --include="*.tsx" .
 
   RECORD: every match with file:line
 ```
@@ -257,29 +259,30 @@ AUTOMATED GREP COMMANDS (run all):
 ### Step 2.2 — Backend Security Review (Checklist 09)
 
 ```
-FOR EACH route file in apps/backend/src/routes/:
+FOR EACH file that defines an HTTP route, whatever the framework (router.post(, app.get(, fastify.route(,
+@Post(, a pages/api/ or app/api/ handler):
 
   READ the full file
 
   CHECK:
-    - Auth middleware applied (wallet signature verification)
-    - Zod schema for request body
-    - MongoDB queries use validated input (no raw injection)
+    - Auth applied to the route (wallet signature, session or API key verification)
+    - Schema validation of the body, query and params (Zod or equivalent)
+    - Database queries use validated input (no raw injection), whatever the database
     - On-chain verification for financial records
     - Error handling (no empty catches, no stack traces exposed)
 
-FOR middleware/:
-    - Auth: signature verification logic correct
+FOR EACH middleware:
+    - Auth: signature or token verification logic correct
     - Rate limiter: configured for all environments
     - Error handler: no stack traces in production
 
-FOR services/:
+FOR EACH service, worker and client of an outside system:
     - Solana RPC: uses env var, correct commitment
-    - Jupiter: API key from env, correct endpoints
-    - PnL: arithmetic correctness
+    - Third-party APIs (swap router, price feed, indexer): API key from env, correct endpoints, responses validated
+    - Money calculations (balances, fees, PnL, payouts): arithmetic correctness
 
-FOR index.ts (server entry):
-    - Helmet configured
+FOR EACH server entry point:
+    - Security headers set (Helmet or equivalent)
     - CORS whitelist (not *)
     - Env var validation at startup
     - Rate limiting enabled
@@ -293,17 +296,17 @@ RECORD: findings per file
 AUTOMATED GREP COMMANDS:
 
   # XSS vectors
-  grep -rn "dangerouslySetInnerHTML" --include="*.tsx" apps/web/
-  grep -rn "document.write" --include="*.ts" --include="*.tsx" apps/web/
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "dangerouslySetInnerHTML" --include="*.tsx" .
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "document.write" --include="*.ts" --include="*.tsx" .
 
   # Secret exposure
-  grep -rn "NEXT_PUBLIC_" apps/web/src/ --include="*.ts" --include="*.tsx"
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.tsx" "NEXT_PUBLIC_" .
   # → verify NONE are secrets
 
   # Console in production
-  grep -rn "console.log" --include="*.ts" --include="*.tsx" apps/web/src/
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "console.log" --include="*.ts" --include="*.tsx" .
 
-FOR EACH API route in apps/web/src/app/api/:
+FOR EACH API route the web client serves (app/api/ and pages/api/ in Next.js):
   CHECK:
     - Body parsing in try-catch
     - Required field validation
@@ -312,11 +315,91 @@ FOR EACH API route in apps/web/src/app/api/:
 
 FOR EACH page/component:
   SPOT-CHECK:
-    - next/image usage (not raw <img>)
+    - next/image usage in a Next.js app (not raw <img>)
     - Wallet state cleanup on disconnect
     - Transaction simulation before send
 
 RECORD: findings per file
+```
+
+### Step 2.4 — Python Review (Checklist 14)
+
+```
+AUTOMATED GREP COMMANDS:
+
+  # code execution, SQL built from strings, unsafe deserialization
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.py" -E "\b(eval|exec|__import__)\(|os\.system|shell=True|(pickle|marshal)\.loads?\(|yaml\.load\(" .
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.py" -E "(execute|raw|text|RawSQL)\(f?[\"'].*(\{|%s.*%|\+)" .
+
+  # TLS verification off, weak randomness and hashes, debug mode
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.py" -E "verify=False|\brandom\.|hashlib\.(md5|sha1)|DEBUG *= *True" .
+
+FOR EACH .py file in scope:
+
+  READ the full file
+
+  CHECK (from 14-python-safety, §14.1 to §14.10):
+    - Input handling, authentication, web framework settings, database calls
+    - Secrets, dependencies, error handling, file paths, async and concurrency
+    - Keys, simulation, RPC endpoints and account decoding, where it talks to Solana
+
+RECORD: findings per file
+```
+
+### Step 2.5 — Other Languages Review (Checklist 15)
+
+```
+FOR EACH source file in a language with no checklist of its own (Go, Java, Kotlin, C/C++, Ruby, PHP, ...):
+
+  READ the full file
+
+  CHECK (from 15-general-language-safety):
+    - §15.1 to §15.8, for every such language: input validation, authentication, cryptography, error handling,
+      memory and resources, concurrency, API and network, configuration
+    - §15.9, the block of that language only; the blocks of absent languages are N/A
+
+RECORD: findings per file
+```
+
+### Step 2.6 — Off-Chain Rust Review (Checklist 20)
+
+```
+FOR EACH .rs file outside the on-chain crates (indexers, Geyser plugins, keepers, signer services, CLIs):
+
+  READ the full file
+
+  CHECK (from 20-rust-offchain-services, §20.1 to §20.6):
+    - Panics reachable from RPC, network or user input
+    - Unsafe code, release-mode integer wrapping
+    - Locks across .await, unbounded channels and retries, missing timeouts
+    - Keys: zeroized, never logged, loading fails closed
+    - Transaction-format compatibility, where it reads or sends transactions
+
+  With no off-chain Rust service, the whole checklist is N/A.
+
+RECORD: findings per file
+```
+
+### Step 2.7 — AI Agent Review (Checklist 19)
+
+```
+AUTOMATED GREP COMMANDS:
+
+  # agent SDKs and MCP wiring
+  grep -rniE --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.js" --include="*.py" --include="*.rs" --include="*.json" --include="*.toml" "@anthropic-ai/|openai|langchain|modelcontextprotocol|solana-agent-kit|elizaos" .
+  find . \( -name node_modules -o -name target \) -prune -o \( -name ".mcp.json" -o -name "CLAUDE.md" -o -name "AGENTS.md" -o -name ".claude" -o -name ".cursor" -o -name ".agents" \) -print
+
+FOR EACH agent, MCP client or server, and tool definition:
+
+  READ the full file
+
+  CHECK (from 19-ai-agent-security):
+    - §19.1 custody and §19.2 signing: what the agent can sign, with which key, under which limits
+    - §19.3 MCP tools and §19.4 injection: what untrusted text can reach the model, and what it can then do
+    - §19.5 agents in CI, in the workflow files
+    - §19.6 tracked assistant configuration, in any repository that commits it, agent or not
+
+RECORD: findings per component
 ```
 
 ---
@@ -371,8 +454,7 @@ ACTIONS:
   #   part is INCONCLUSIVE
 
   # Check version pinning
-  cat apps/backend/package.json | grep -E '[\^~]' # should be minimal
-  cat apps/web/package.json | grep -E '[\^~]'
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="package.json" -E '"[~^]' . # should be minimal
 
   # Audits and registry queries run through the bundled deps.sh, from the working
   # directory by its quoted path, with no cd first. It copies only the manifests and
@@ -385,9 +467,10 @@ ACTIONS:
   #   OUTCOME: exit 3 or 64 → that check did not run: never a PASS; copy the line into
   #                           Coverage & Limitations
 
-  # npm audit, one package.json and its lockfile at a time
-  "<auditor-skill root>/scripts/runner/deps.sh" npm-audit --run audit_<n> --manifest apps/backend/package.json --manifest apps/backend/package-lock.json
-  "<auditor-skill root>/scripts/runner/deps.sh" npm-audit --run audit_<n> --manifest apps/web/package.json --manifest apps/web/package-lock.json
+  # npm audit, one package.json and its lockfile at a time: the root's, then one call for each other directory
+  # <dir> that holds both files
+  "<auditor-skill root>/scripts/runner/deps.sh" npm-audit --run audit_<n> --manifest package.json --manifest package-lock.json
+  "<auditor-skill root>/scripts/runner/deps.sh" npm-audit --run audit_<n> --manifest <dir>/package.json --manifest <dir>/package-lock.json
 
   # Cargo audit (SC-004). The advisory database comes from GitHub (RustSec):
   #   exit 1                               → vulnerabilities found: findings, SC-004 FAIL
@@ -428,8 +511,8 @@ ACTIONS:
   "<auditor-skill root>/scripts/git-ro.sh" log --all --diff-filter=A --name-only -- "*.env" "*.pem" "*secret*"
 
   # NEXT_PUBLIC_ audit
-  grep -rn "NEXT_PUBLIC_" apps/web/.env* 2>/dev/null
-  grep -rn "NEXT_PUBLIC_" apps/web/src/ --include="*.ts" --include="*.tsx"
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include=".env*" "NEXT_PUBLIC_" .
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.tsx" "NEXT_PUBLIC_" .
 
 RECORD: any secret exposure
 ```
@@ -498,7 +581,7 @@ ACTIONS:
   grep -rn "invariant\|INVARIANT\|property.*test\|conservation" . --include="*.rs" --include="*.ts" --include="*.md" | grep -v node_modules | grep -v target
 
   # Error handling quality
-  grep -rn "catch\s*{}" --include="*.ts" apps/
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "catch\s*{}" --include="*.ts" .
   grep -rn "\.unwrap()" --include="*.rs" programs/
   grep -rn "except:" --include="*.py" . | grep -v "except Exception\|except (.*Error"
 
@@ -515,11 +598,11 @@ ACTIONS:
   # → compare against state-changing instructions: every instruction should emit
 
   # Backend logging
-  grep -rn "console\.log\|logger\.\|winston\|pino\|bunyan" --include="*.ts" apps/backend/
-  grep -rn "\.log\(\|\.warn\(\|\.error\(" --include="*.ts" apps/backend/
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "console\.log\|logger\.\|winston\|pino\|bunyan" --include="*.ts" .
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "\.log(\|\.warn(\|\.error(" --include="*.ts" .
 
   # Log secrets leak check
-  grep -rn "log.*password\|log.*secret\|log.*key\|log.*token" --include="*.ts" apps/ | grep -v node_modules
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "log.*password\|log.*secret\|log.*key\|log.*token" --include="*.ts" .
 
   # Monitoring setup
   grep -rn "sentry\|datadog\|grafana\|prometheus\|newrelic\|alert" . --include="*.ts" --include="*.yml" --include="*.yaml" --include="*.json" | grep -v node_modules
@@ -542,7 +625,7 @@ RECORD: logging, monitoring & IR findings
 ACTIONS:
 
   # PII handling
-  grep -rn "email\|phone\|name\|address\|ssn\|dob\|birthdate\|passport\|kyc" --include="*.ts" apps/ | grep -v node_modules
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "email\|phone\|name\|address\|ssn\|dob\|birthdate\|passport\|kyc" --include="*.ts" .
   # → identify all PII being collected, check encryption/protection
 
   # Privacy policy
@@ -563,8 +646,9 @@ ACTIONS:
   find . -name "CHANGELOG*" -o -name "changelog*" | head -5
 
   # AI/ML components
-  grep -rn "openai\|anthropic\|llm\|prompt\|gpt\|completion\|inference" --include="*.ts" --include="*.py" apps/ | grep -v node_modules
-  # → if found, apply AI/ML security items PC-051 to PC-060
+  grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target "openai\|anthropic\|llm\|prompt\|gpt\|completion\|inference" --include="*.ts" --include="*.py" .
+  # → if found, apply AI/ML security items PC-051 to PC-060, and walk checklist 19 (Step 2.7) if it was not in scope:
+  #   correct the Phase -1 table
 
 RECORD: privacy, compliance & change management findings
 ```
@@ -677,7 +761,7 @@ Save to: audit_{N}/roadmap.md
 Chunking (chunk sizes per surface: 1 instruction file / 1 route + service / 2-3 components) + checkpoint format → OUTPUT-RULES.md Rule 3. Save a checkpoint after each chunk; if context is lost, resume from the checkpoint's `Next Action`.
 
 ### Parallelization
-- Steps 2.1, 2.2, 2.3 are independent — can run grep commands in parallel
+- Steps 2.1 to 2.7 are independent — can run grep commands in parallel
 - Steps 3.1, 3.2, 3.3, 3.4 are independent
 - Phase 1 must be sequential (instruction review builds context)
 

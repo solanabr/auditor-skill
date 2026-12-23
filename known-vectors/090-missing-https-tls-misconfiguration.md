@@ -22,28 +22,28 @@ grep -rn --include="*.yaml" --include="*.yml" --include="*.toml" -iE "https|tls|
 
 **Step 2: Check for HSTS header**
 ```
-grep -rn --include="*.ts" -iE "strict-transport-security|hsts" apps/backend/ apps/web/next.config*
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="next.config.*" -iE "strict-transport-security|hsts" .
 ```
 - ✅ PASS: `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload`
 - ❌ FAIL: No HSTS header (user could be downgraded to HTTP)
 
 **Step 3: Check for HTTP redirect**
 ```
-grep -rn --include="*.ts" -iE "redirect.*https\|force.*ssl\|upgrade.*insecure" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "redirect.*https\|force.*ssl\|upgrade.*insecure" .
 ```
 - ✅ PASS: HTTP requests redirect to HTTPS
 - ❌ FAIL: HTTP requests served without redirect
 
 **Step 4: Check for mixed content**
 ```
-grep -rn --include="*.tsx" --include="*.ts" "http://" apps/web/src/ | grep -v "localhost\|127\.0\.0\.1\|//http" | head -10
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" --include="*.ts" "http://" . | grep -v "localhost\|127\.0\.0\.1\|//http"
 ```
 - ✅ PASS: No plain HTTP URLs in production code (all https:// or protocol-relative)
 - ❌ FAIL: HTTP URLs in production code (mixed content blocks or warnings)
 
 **Step 5: Check RPC URL protocol**
 ```
-grep -rn "SOLANA_RPC_URL\|rpc.*url\|helius\|mainnet" apps/backend/src/ apps/web/src/ | grep "http://" | head -5
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.tsx" --include="*.js" "SOLANA_RPC_URL\|rpc.*url\|helius\|mainnet" . | grep "http://"
 ```
 - ✅ PASS: RPC URLs use https:// (or wss:// for WebSocket)
 - ❌ FAIL: RPC URL using http:// — Solana transactions visible to MITM

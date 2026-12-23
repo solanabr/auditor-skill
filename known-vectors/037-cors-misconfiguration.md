@@ -14,13 +14,13 @@ category: backend
 
 **Step 1: Find CORS configuration**
 ```
-grep -rn --include="*.ts" -iE "cors\(|Access-Control|origin:" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "cors\(|Access-Control|origin:" .
 ```
 - Record: The CORS configuration
 
 **Step 2: Check origin configuration**
 ```
-grep -rn --include="*.ts" -A10 "cors(" apps/backend/src/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "cors(" .
 ```
 - ✅ PASS: Origin is an explicit whitelist: `origin: ['https://yourdomain.com', 'https://www.yourdomain.com']`
 - ⚠️ PARTIAL: Origin is a function that validates against a list
@@ -28,21 +28,21 @@ grep -rn --include="*.ts" -A10 "cors(" apps/backend/src/
 
 **Step 3: Check for credentials + wildcard combination**
 ```
-grep -rn --include="*.ts" -A5 "cors" apps/backend/src/ | grep -iE "credentials.*true"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A5 "cors" . | grep -iE "credentials.*true"
 ```
 - ✅ PASS: If credentials: true, origin is NOT `*` (explicit whitelist)
 - ❌ FAIL: `credentials: true` with `origin: '*'` or `origin: true` (any origin can send cookies)
 
 **Step 4: Check for regex origin matching (dangerous)**
 ```
-grep -rn --include="*.ts" "new RegExp\|\.test(" apps/backend/src/ | grep -i "origin"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "new RegExp\|\.test(" . | grep -i "origin"
 ```
 - ✅ PASS: No regex origin matching, or regex is strict (e.g., `/^https:\/\/.*\.yourdomain\.com$/`)
 - ❌ FAIL: Loose regex like `/yourdomain/` that matches `evil-yourdomain.com`
 
 **Step 5: Check all environments**
 ```
-grep -rn --include="*.ts" "NODE_ENV\|production\|development" apps/backend/src/ | grep -i "cors\|origin"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "NODE_ENV\|production\|development" . | grep -i "cors\|origin"
 ```
 - ✅ PASS: CORS is strict in ALL environments including development
 - ❌ FAIL: Development mode uses `origin: '*'` and production flag could be misconfigured

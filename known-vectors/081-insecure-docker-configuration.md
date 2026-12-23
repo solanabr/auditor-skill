@@ -21,21 +21,21 @@ find . -name "Dockerfile*" -not -path "*/node_modules/*" 2>/dev/null
 
 **Step 2: Check for non-root user**
 ```
-grep -n "USER\|useradd\|adduser\|groupadd" Dockerfile* apps/*/Dockerfile* 2>/dev/null
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="Dockerfile*" "USER\|useradd\|adduser\|groupadd" .
 ```
 - ✅ PASS: `USER nonroot` or `USER node` before CMD — container runs as non-root
 - ❌ FAIL: No USER instruction — defaults to root
 
 **Step 3: Check for secrets in Dockerfile**
 ```
-grep -iE "ENV.*KEY|ENV.*SECRET|ENV.*PASSWORD|ARG.*KEY|COPY.*\.env" Dockerfile* apps/*/Dockerfile* 2>/dev/null
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="Dockerfile*" -iE "ENV.*KEY|ENV.*SECRET|ENV.*PASSWORD|ARG.*KEY|COPY.*\.env" .
 ```
 - ✅ PASS: No secrets in Dockerfile (passed at runtime via env vars or secrets manager)
 - ❌ FAIL: Secrets baked into image layers
 
 **Step 4: Check for minimal base image**
 ```
-grep "^FROM" Dockerfile* apps/*/Dockerfile* 2>/dev/null
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="Dockerfile*" "^FROM" .
 ```
 - ✅ PASS: Using slim/alpine/distroless base images
 - ⚠️ PARTIAL: Using standard images (larger attack surface)
@@ -43,7 +43,7 @@ grep "^FROM" Dockerfile* apps/*/Dockerfile* 2>/dev/null
 
 **Step 5: Check for .dockerignore**
 ```
-cat .dockerignore 2>/dev/null; cat apps/backend/.dockerignore 2>/dev/null
+grep -rHn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include=".dockerignore" '' .
 ```
 - ✅ PASS: .dockerignore excludes .env, .git, node_modules, keypairs
 - ❌ FAIL: No .dockerignore — entire project context sent to Docker daemon (including secrets)

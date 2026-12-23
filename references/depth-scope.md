@@ -55,8 +55,8 @@ quick-scan selects each section of a detected domain. A gated section is selecte
 | on-chain | `checklists/04-program-cpi-pda.md` | §4.4 invoke_signed Safety | 60 | 10 |  |
 | on-chain | `checklists/04-program-cpi-pda.md` | §4.6 CPI Reentrancy & Composability | 97 | 9 |  |
 | on-chain | `checklists/05-program-state-machine.md` | §5.2 Withdrawal Lifecycle | 22 | 20 |  |
-| on-chain | `checklists/05-program-state-machine.md` | §5.3 Fund Lifecycle | 43 | 12 |  |
-| on-chain | `checklists/05-program-state-machine.md` | §5.5 Transition Guard Consistency | 65 | 8 |  |
+| on-chain | `checklists/05-program-state-machine.md` | §5.3 Fund Lifecycle | 43 | 14 |  |
+| on-chain | `checklists/05-program-state-machine.md` | §5.5 Transition Guard Consistency | 67 | 8 |  |
 | on-chain | `checklists/06-program-economic-logic.md` | §6.2 Sandwich & MEV Attacks | 30 | 9 |  |
 | on-chain | `checklists/06-program-economic-logic.md` | §6.3 First Depositor / Share Inflation Attack | 40 | 7 |  |
 | on-chain | `checklists/06-program-economic-logic.md` | §6.5 Fee Exploitation | 59 | 10 |  |
@@ -133,7 +133,7 @@ The CI-only rows:
 | `checklists/11-supply-chain.md` | §11.11 Dependency-Update Review (Delta) | 112 | 48 |
 | `checklists/13-deployment-infrastructure.md` | §13.13 GitHub Actions Trigger Trust | 180 | 11 |
 
-A section is selected once, whatever number of files select it. The most a change can select is 62 sections, about 103 KB, and only when it touches every kind of file. A change to on-chain program source selects at most 39 (41 when a changed file is also a key file), and 46 when it also changes a manifest or lockfile, a workflow and a key file.
+A section is selected once, whatever number of files select it. The most a change can select is 62 sections, about 105 KB, and only when it touches every kind of file. A change to on-chain program source selects at most 39 (41 when a changed file is also a key file), and 46 when it also changes a manifest or lockfile, a workflow and a key file.
 
 ## 5. CI: vector rows
 

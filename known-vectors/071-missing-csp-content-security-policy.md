@@ -14,7 +14,7 @@ No Content-Security-Policy header — any injected script runs without restricti
 
 **Step 1: Check for CSP header**
 ```
-grep -rn --include="*.ts" --include="*.js" "Content-Security-Policy" apps/backend/ apps/web/next.config*
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.js" --include="next.config.*" "Content-Security-Policy" .
 ```
 - If found: proceed to check directives
 - If not found: ❌ FAIL (no CSP at all)
@@ -26,7 +26,7 @@ grep -rn --include="*.ts" --include="*.js" "Content-Security-Policy" apps/backen
 # default-src: should be 'self' or stricter
 # img-src: should not be '*'
 # connect-src: should whitelist only necessary API domains
-grep -rn --include="*.ts" -A5 "Content-Security-Policy" apps/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A5 "Content-Security-Policy" .
 ```
 - ✅ PASS: CSP with `script-src 'self'` (no unsafe-inline/eval), strict default-src
 - ⚠️ PARTIAL: CSP exists but with `unsafe-inline` (needed for some CSS-in-JS)
@@ -34,14 +34,14 @@ grep -rn --include="*.ts" -A5 "Content-Security-Policy" apps/
 
 **Step 3: Check for report-uri / report-to**
 ```
-grep -rn --include="*.ts" "report-uri\|report-to" apps/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "report-uri\|report-to" .
 ```
 - ✅ PASS: CSP violations are reported to a monitoring endpoint
 - ⚠️ PARTIAL: CSP exists but no violation reporting
 
 **Step 4: Check for CSP in meta tag vs header**
 ```
-grep -rn --include="*.tsx" "meta.*Content-Security-Policy" apps/web/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" "meta.*Content-Security-Policy" .
 ```
 - ✅ PASS: CSP set via HTTP header (not meta tag — meta can be bypassed in some cases)
 - ⚠️ PARTIAL: CSP in meta tag (better than nothing)

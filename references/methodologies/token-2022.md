@@ -390,7 +390,7 @@ the **issuer** who configures the mint, and the **downstream integrator** (vault
   `[b"MINT_CFG", mint]` under it (KV-009 / KV-010).
 
 ```
-grep -rn -E "token_acl|token-acl|TACLkU6|MINT_CFG|gating_program|thaw_permissionless|freeze_permissionless|can_thaw_permissionless|can_freeze_permissionless|extra-account-metas" programs/ apps/ packages/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target -E "token_acl|token-acl|TACLkU6|MINT_CFG|gating_program|thaw_permissionless|freeze_permissionless|can_thaw_permissionless|can_freeze_permissionless|extra-account-metas" .
 grep -rn -E "DefaultAccountState|default_account_state|AccountState::Frozen" programs/
 ```
 

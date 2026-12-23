@@ -19,7 +19,8 @@
 #   - the scratch-directory recipes, KV-089 Steps 1 and 2: with $SCRATCH unset, empty, missing, relative or
 #     inside the working directory, also when TMPDIR or $SCRATCH is a link into it or the working directory was
 #     entered through a link, or with mktemp failing, they print OUTCOME: no scratch copy and run nothing;
-#     otherwise npm runs only inside the scratch directory. FULL-AUDIT Step 3.2 and KV-089 Step 5 run their
+#     otherwise npm runs only inside the scratch directory, once for each package.json with a package-lock.json
+#     next to it, under any layout and never for one in node_modules. FULL-AUDIT Step 3.2 and KV-089 Step 5 run their
 #     audits and registry queries through scripts/runner/deps.sh, with no scratch block of their own;
 #   - KV-137 Steps 1 and 2: the upstream comparison runs in the bare copy scripts/git-ro.sh copy makes in a run
 #     directory, against upstream's default branch whatever its name, and nothing from the checkout's config
@@ -452,6 +453,23 @@ scratch_case "KV-089 Step 1, the working directory entered through a link, TMPDI
 scratch_case "KV-089 Steps 1 and 2 in one shell, from the working directory entered through a link" "$T/kv12.sh" "" TMPDIR="$T/tmp"
 scratch_dir=$T/tgt
 scratch_case "KV-089 Steps 1 and 2 in one shell" "$T/kv12.sh" "" TMPDIR="$T/tmp"
+# a tree with no apps/: the root's package and one in a directory whose name holds a space are each audited in a
+# scratch copy, a package.json with no lockfile and a package in node_modules are not; and a tree with no lockfile
+mkdir -p "$T/tgt2/services/my api" "$T/tgt2/tools/nolock" "$T/tgt2/node_modules/x" "$T/tgt3"
+for p in . "services/my api" node_modules/x; do echo '{}' > "$T/tgt2/$p/package.json"; echo '{}' > "$T/tgt2/$p/package-lock.json"; done
+echo '{}' > "$T/tgt2/tools/nolock/package.json"; echo '{}' > "$T/tgt3/package.json"
+scratch_dir=$T/tgt2
+scratch_case "KV-089 Steps 1 and 2 on a tree with no apps/" "$T/kv12.sh" "" TMPDIR="$T/tmp"
+printf '%s\n' '== .' '== .' '== ./services/my api' '== ./services/my api' > "$T/sc.want"
+if grep '^== ' "$T/sc.out" | sort | cmp -s - "$T/sc.want" && [ "$(grep -c . "$T/ran")" = 4 ]; then
+  ok "KV-089 Steps 1 and 2 take every package with a lockfile, whatever its directory, and none in node_modules"
+else bad "KV-089 Steps 1 and 2 on a tree with no apps/"; sed 's/^/  | /' "$T/sc.out" "$T/ran"; fi
+scratch_dir=$T/tgt3; : > "$T/ran"
+( cd "$scratch_dir" && env TMPDIR="$T/tmp" PATH="$T/stub:$PATH" bash "$T/kv1.sh" ) > "$T/sc.out" 2>&1
+if grep -qxF 'OUTCOME: no package.json with a package-lock.json next to it' "$T/sc.out" && [ ! -s "$T/ran" ]; then
+  ok "KV-089 Step 1 says so when no package has a package-lock.json"
+else bad "KV-089 Step 1 on a tree with no package-lock.json"; sed 's/^/  | /' "$T/sc.out" "$T/ran"; fi
+scratch_dir=$T/tgt
 # KV-089 Step 5 is FULL-AUDIT Step 3.2's cargo audit, through deps.sh
 grep -E '^"<auditor-skill root>/scripts/runner/deps\.sh" cargo-audit ' "$T/kv5.sh" > "$T/kv5-deps.txt"
 if [ "$(grep -cv '^#' "$T/kv5.sh")" = 1 ] && [ "$(grep -c . "$T/kv5-deps.txt")" = 1 ] \
@@ -612,11 +630,11 @@ if cmp -s "$T/mf.wsort" "$T/mf.osort"; then
   ok "KV-049 Step 4 reads the declared runtime (engines, the .nvmrc of the root and apps, a Dockerfile's node image), not the auditor's node"
 else bad "KV-049 Step 4 on the manifests fixture"; sed 's/^/  | /' "$T/mf.out"; fi
 mf_step "$KV089" 3
-printf '%s\n' 'package.json:4:    "node": ">=18"' 'apps/backend/package.json:4:    "node": "20.x"' './.nvmrc:20.11.1' './apps/backend/.nvmrc:18' \
+printf '%s\n' './package.json:4:    "node": ">=18"' './apps/backend/package.json:4:    "node": "20.x"' './.nvmrc:20.11.1' './apps/backend/.nvmrc:18' \
   './srv/Dockerfile:1:FROM node:18-alpine' > "$T/mf.want"
 sort "$T/mf.want" > "$T/mf.wsort"; sort "$T/mf.out" > "$T/mf.osort"   # the recursive grep's order varies by platform
 if cmp -s "$T/mf.wsort" "$T/mf.osort"; then
-  ok "KV-089 Step 3 reads the declared runtime of the root and both apps, not the auditor's node, without node_modules"
+  ok "KV-089 Step 3 reads the declared runtime of the root and of a nested package, not the auditor's node, without node_modules"
 else bad "KV-089 Step 3 on the manifests fixture"; sed 's/^/  | /' "$T/mf.out"; fi
 
 # ---- 5. SC-063, SC-064, SC-065 and PY-050 as the corpus writes them -----------------------------------------

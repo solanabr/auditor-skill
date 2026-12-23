@@ -51,8 +51,8 @@ grep -rn -iE "normalize\(|NFKC|confusable|zero.?width" --include="*.ts" --includ
 
 **Step 5 (operator): Can the primary-variant ranking be bought?**
 ```
-grep -rn -iE "liquidity|volume|trades|holders|curated|rank|lexical|localeCompare|tieBreak" --include="*.ts" packages/ apps/ | grep -iE "primary|variant|rank"
-grep -rn -iE "dwell|hysteresis|cooldown|minAge|attest" --include="*.ts" packages/ apps/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target -iE "liquidity|volume|trades|holders|curated|rank|lexical|localeCompare|tieBreak" --include="*.ts" . | grep -iE "primary|variant|rank"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target -iE "dwell|hysteresis|cooldown|minAge|attest" --include="*.ts" .
 ```
 - ✅ PASS: grouping of a mint under a canonical asset is curated / attested (never metadata-similarity alone); the ranker requires at least one non-gameable input (curated rank, issuer attestation), uses depth-at-impact or locked liquidity rather than headline TVL, applies outlier filters tested against a wash fixture, enforces a minimum dwell time before a flip, alerts on flips, and has **no lexical / address tie-break** on value-bearing decisions
 - ❌ FAIL: metadata similarity groups mints; ranking is liquidity / volume / holders only; a lexical tie-break exists; a flip is silent and instant

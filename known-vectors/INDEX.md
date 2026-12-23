@@ -9,6 +9,12 @@ Every row carries a **Load when (markers)** cell: the grep/prescan markers that 
 - **Feature markers** (e.g. `pyth`·`switchboard`, `token_2022`·`transfer_hook`, `invoke`·`CpiContext`) mean the vector is feature-specific. When *every* marker is provably absent — zero grep hits across the in-scope tree, and, for a marker a prescan array covers, that array empty (see `references/orchestration/pre-scan.md`; an empty array alone is not proof) — the vector is skip-deferred and renders `[N/A — feature absent: <marker>]`. This is an **evidence-backed verdict**, and it **reopens on demand**: the instant a manual read surfaces the feature, load the vector and evaluate it.
 - **`always (<phase>)`** means the vector is universally applicable within that phase/domain and is **NEVER** skipped (private-key leak, secrets, supply-chain, access control, and other baseline vectors). A marker cell must never make a vector unreachable — when in doubt a vector is tagged to its phase (always-load for that scope), not a narrow feature. A Quick or CI run's declared scope (`references/depth-scope.md`) may leave an `always` row out; its report lists the row once, as outside that depth's scope (`OUTPUT-RULES.md` Rule 4's depth exception).
 
+## Where the recipes search
+
+- **`.` is the repository root**, so a recipe finds the code under any layout. To cut noise in a large tree, put in its place every path that holds the component the step is about (server, web client), from the Layout table of `audit_<n>/intake.md` §1 or, where they exist in the tree, the defaults of `discovery/file-map.md`.
+- **A step about server code or client code judges the hits in that component.** A hit elsewhere in the tree is neither its PASS nor its FAIL.
+- **`programs/` is the Anchor default.** When the on-chain crates live elsewhere, put their paths in its place.
+
 ## How to Contribute
 
 1. Create a new file: `NNN-short-name.md` (next available number)

@@ -14,7 +14,7 @@ Missing headers like X-Content-Type-Options, X-XSS-Protection, Permissions-Polic
 
 **Step 1: Check for helmet or security headers middleware**
 ```
-grep -rn --include="*.ts" -iE "helmet|securityHeaders|security.*headers" apps/backend/ apps/web/next.config* | head -5
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="next.config.*" -iE "helmet|securityHeaders|security.*headers" .
 ```
 - ✅ PASS: Helmet.js or equivalent security headers middleware in use
 - ❌ FAIL: No security headers middleware
@@ -27,7 +27,7 @@ grep -rn --include="*.ts" -iE "helmet|securityHeaders|security.*headers" apps/ba
 # Referrer-Policy: strict-origin-when-cross-origin
 # Content-Security-Policy: ...
 # Permissions-Policy: camera=(), microphone=(), geolocation=()
-grep -rn --include="*.ts" -iE "nosniff|X-Content-Type\|X-Frame-Options\|Referrer-Policy\|Permissions-Policy" apps/backend/ apps/web/ | head -10
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "nosniff|X-Content-Type\|X-Frame-Options\|Referrer-Policy\|Permissions-Policy" .
 ```
 - ✅ PASS: All key security headers configured
 - ⚠️ PARTIAL: Some headers set (e.g., helmet defaults)
@@ -35,7 +35,7 @@ grep -rn --include="*.ts" -iE "nosniff|X-Content-Type\|X-Frame-Options\|Referrer
 
 **Step 3: Check Next.js security headers**
 ```
-grep -rn --include="*.js" --include="*.ts" -A20 "headers" apps/web/next.config* | head -30
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="next.config.*" -A20 "headers" .
 ```
 - ✅ PASS: Next.js config includes security headers for all routes
 - ❌ FAIL: No custom headers in Next.js config

@@ -14,7 +14,7 @@ Attacker sends `{ "$gt": "" }` instead of a string — MongoDB operator injectio
 
 **Step 1: Find all MongoDB queries**
 ```
-grep -rn --include="*.ts" -E "\.(find|findOne|updateOne|updateMany|deleteOne|deleteMany|aggregate|countDocuments)\(" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -E "\.(find|findOne|updateOne|updateMany|deleteOne|deleteMany|aggregate|countDocuments)\(" .
 ```
 - Record: Every query with file:line
 
@@ -27,7 +27,7 @@ grep -rn --include="*.ts" -E "\.(find|findOne|updateOne|updateMany|deleteOne|del
 
 **Step 3: Verify Zod validation BEFORE every query**
 ```
-grep -rn --include="*.ts" "z.object\|z.string\|\.parse(" apps/backend/src/routes/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "z.object\|z.string\|\.parse(" .
 ```
 - For each route with a MongoDB query: does a Zod schema validate the input before the query?
 - ✅ PASS: Every query parameter is Zod-validated with explicit types (z.string(), z.number())
@@ -35,14 +35,14 @@ grep -rn --include="*.ts" "z.object\|z.string\|\.parse(" apps/backend/src/routes
 
 **Step 4: Check for direct $operator injection**
 ```
-grep -rn --include="*.ts" "req\.body\.\|req\.query\.\|req\.params\." apps/backend/src/routes/ | grep -i "find\|update\|delete"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "req\.body\.\|req\.query\.\|req\.params\." . | grep -i "find\|update\|delete"
 ```
 - ✅ PASS: User input is explicitly typed/cast to string before use in query: `{ field: String(req.body.field) }`
 - ❌ FAIL: Raw `req.body.field` passed into MongoDB query (could contain `{ "$gt": "" }`)
 
 **Step 5: Check for $where injection**
 ```
-grep -rn --include="*.ts" '"\$where"\|\$expr\|\$function' apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" '"\$where"\|\$expr\|\$function' .
 ```
 - ✅ PASS: No `$where`, `$expr`, or `$function` operators used
 - ❌ FAIL: Server-side JavaScript execution in MongoDB queries

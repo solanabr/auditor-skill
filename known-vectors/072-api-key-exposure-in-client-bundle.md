@@ -14,7 +14,7 @@ API key baked into client-side JS bundle — anyone extract it from browser DevT
 
 **Step 1: List all NEXT_PUBLIC_ variables**
 ```
-grep -rn "NEXT_PUBLIC_" apps/web/ --include="*.ts" --include="*.tsx" --include="*.env*" | grep -v node_modules | sort -u
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.tsx" --include="*.env*" "NEXT_PUBLIC_" . | sort -u
 ```
 - Record: Every NEXT_PUBLIC_ variable and what it contains
 
@@ -29,14 +29,14 @@ grep -rn "NEXT_PUBLIC_" apps/web/ --include="*.ts" --include="*.tsx" --include="
 
 **Step 3: Check for non-NEXT_PUBLIC vars in client code**
 ```
-grep -rn --include="*.tsx" --include="*.ts" "process\.env\." apps/web/src/ | grep -v "NEXT_PUBLIC_" | grep -v node_modules
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" --include="*.ts" "process\.env\." . | grep -v "NEXT_PUBLIC_"
 ```
 - ✅ PASS: All non-NEXT_PUBLIC env vars are only in server-side code (API routes, getServerSideProps)
 - ❌ FAIL: Non-NEXT_PUBLIC env vars used in client components (will be undefined but intent is wrong)
 
 **Step 4: Check for hardcoded API keys**
 ```
-grep -rn --include="*.ts" --include="*.tsx" -E "(sk_|pk_|api_|key_)[a-zA-Z0-9]{10,}" apps/web/src/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.tsx" -E "(sk_|pk_|api_|key_)[a-zA-Z0-9]{10,}" .
 ```
 - ✅ PASS: No hardcoded API keys in source code
 - ❌ FAIL: Hardcoded API keys — exposed in bundle

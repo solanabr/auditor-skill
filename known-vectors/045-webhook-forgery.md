@@ -14,28 +14,28 @@ Attacker sends fake webhook to your endpoint — forges payment confirmation or 
 
 **Step 1: Find all webhook endpoints**
 ```
-grep -rn --include="*.ts" -iE "webhook|callback|notify|hook\b" apps/backend/src/routes/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "webhook|callback|notify|hook\b" .
 ```
 - If no webhooks: N/A
 - If webhooks: proceed
 
 **Step 2: Check for signature verification**
 ```
-grep -rn --include="*.ts" -iE "constructEvent|verify.*signature|webhook.*secret|hmac|crypto\.createHmac" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "constructEvent|verify.*signature|webhook.*secret|hmac|crypto\.createHmac" .
 ```
 - ✅ PASS: Every webhook verifies cryptographic signature from the sender
 - ❌ FAIL: Webhook endpoint accepts requests without signature verification
 
 **Step 3: Check for replay protection**
 ```
-grep -rn --include="*.ts" -iE "timestamp\|replay\|idempotency\|already.*processed" apps/backend/ | grep -i webhook
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "timestamp\|replay\|idempotency\|already.*processed" . | grep -i webhook
 ```
 - ✅ PASS: Webhooks check timestamp freshness and/or idempotency key
 - ❌ FAIL: Same webhook can be replayed
 
 **Step 4: Check for raw body access (needed for signature verification)**
 ```
-grep -rn --include="*.ts" "raw.*body\|rawBody\|express\.raw" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "raw.*body\|rawBody\|express\.raw" .
 ```
 - ✅ PASS: Webhook routes use raw body for signature verification (not parsed JSON)
 - ❌ FAIL: Webhook uses parsed body for signature check (parsing can alter the payload)

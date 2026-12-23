@@ -4,7 +4,7 @@
 > Severity if missed: CRITICAL to HIGH  
 > References: Sealevel "Missing Signer Check", QEDGen AC properties, Anchor Signer type
 
-Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{severity}]`, `[PARTIAL]`, or `[N/A]`.
+Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{severity}]`, `[PARTIAL]`, or `[N/A]`. Role and account names are examples, not rules: read "manager" as each privileged role the program defines, "investor" as each user, and "fund" as the state or pooled account they act on (a vault, pool, market or treasury).
 
 ---
 
@@ -15,8 +15,8 @@ Every item below is a single verification step. Mark each `[PASS]`, `[FAIL-{seve
 - [ ] **AC-003**: The signer's pubkey is linked to a state field via `has_one` (e.g., `has_one = manager` on Fund account)
 - [ ] **AC-004**: No instruction relies solely on passing an account as `AccountInfo` and checking `is_signer` manually (prefer Anchor `Signer<'info>`)
 - [ ] **AC-005**: If manual `is_signer` check is used, it's a hard `require!(account.is_signer, Error)`, not an if-else that silently skips
-- [ ] **AC-006**: Admin/manager instructions: `manager: Signer<'info>` AND `fund: Account<'info, Fund>` with `has_one = manager`
-- [ ] **AC-007**: Investor instructions: `investor: Signer<'info>` AND position/withdrawal with `has_one = investor`
+- [ ] **AC-006**: Privileged-role instructions (admin, manager, operator, or whatever the program calls the role): the role is a `Signer<'info>` AND the typed state account it governs has `has_one` to that signer (e.g. `vault: Account<'info, Vault>` with `has_one = admin`)
+- [ ] **AC-007**: User instructions: the user is a `Signer<'info>` AND the account that records what they own (a position, deposit, order or withdrawal) has `has_one` to that signer (e.g. `has_one = owner`)
 - [ ] **AC-008**: Delegate instructions: delegate signer is validated against `token_account.delegate == Some(delegate.key())`
 - [ ] **AC-009**: No instruction allows a third party to act on behalf of a signer without explicit delegation mechanism
 - [ ] **AC-010**: There is no instruction callable by anyone (permissionless) that can move value — if one exists, document why

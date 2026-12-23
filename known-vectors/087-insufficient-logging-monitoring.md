@@ -14,7 +14,7 @@ No logging of auth failures, no monitoring → attacker operates undetected for 
 
 **Step 1: Check for structured logging**
 ```
-grep -rn --include="*.ts" -iE "winston|pino|bunyan|morgan|logger\.\(info\|warn\|error\)" apps/backend/ | head -10
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "winston|pino|bunyan|morgan|logger\.\(info\|warn\|error\)" .
 ```
 - ✅ PASS: Structured logging library in use (pino, winston, etc.)
 - ⚠️ PARTIAL: console.log only (no structured logging)
@@ -27,28 +27,28 @@ grep -rn --include="*.ts" -iE "winston|pino|bunyan|morgan|logger\.\(info\|warn\|
 # - Rate limit triggers
 # - Authorization failures
 # - Signature verification failures
-grep -rn --include="*.ts" -iE "log.*(fail|invalid|unauthorized|forbidden|error|denied)" apps/backend/ | head -10
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "log.*(fail|invalid|unauthorized|forbidden|error|denied)" .
 ```
 - ✅ PASS: Security events are logged with severity levels
 - ❌ FAIL: Security failures silently swallowed
 
 **Step 3: Check for PII in logs**
 ```
-grep -rn --include="*.ts" -iE "log.*(password|secret|key|token|private)" apps/backend/ | head -5
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "log.*(password|secret|key|token|private)" .
 ```
 - ✅ PASS: No sensitive data in log statements
 - ❌ FAIL: Passwords, tokens, or private keys logged
 
 **Step 4: Check for request logging**
 ```
-grep -rn --include="*.ts" -iE "morgan\|requestLogger\|accessLog\|app\.use.*log" apps/backend/ | head -5
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "morgan\|requestLogger\|accessLog\|app\.use.*log" .
 ```
 - ✅ PASS: All HTTP requests logged with method, path, status, response time
 - ❌ FAIL: No request logging
 
 **Step 5: Check for alerting/monitoring integration**
 ```
-grep -rn --include="*.ts" --include="*.yaml" --include="*.yml" -iE "sentry|datadog|newrelic|prometheus|grafana|pagerduty|opsgenie|alert" apps/backend/ .github/workflows/ | head -5
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.yaml" --include="*.yml" -iE "sentry|datadog|newrelic|prometheus|grafana|pagerduty|opsgenie|alert" .
 ```
 - ✅ PASS: Error tracking (Sentry) or monitoring (Datadog/Prometheus) configured
 - ⚠️ PARTIAL: Basic logging but no alerting

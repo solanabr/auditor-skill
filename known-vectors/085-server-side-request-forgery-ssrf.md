@@ -14,13 +14,13 @@ Server fetches user-provided URL → attacker provides `http://169.254.169.254/l
 
 **Step 1: Find all server-side URL fetching**
 ```
-grep -rn --include="*.ts" -iE "fetch\(|axios\.\|http\.get\|https\.get\|request\(" apps/backend/ | grep -v node_modules
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "fetch\(|axios\.\|http\.get\|https\.get\|request\(" .
 ```
 - Record: Every place the backend makes HTTP requests
 
 **Step 2: Check if any fetch URL is user-controlled**
 ```
-grep -rn --include="*.ts" -B3 "fetch\(|axios\." apps/backend/ | grep -iE "req\.\|body\.\|query\.\|params\."
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -B3 "fetch\(|axios\." . | grep -iE "req\.\|body\.\|query\.\|params\."
 ```
 - ✅ PASS: All fetch URLs are hardcoded or from trusted configuration
 - ❌ FAIL: User input used as fetch URL or URL component
@@ -28,14 +28,14 @@ grep -rn --include="*.ts" -B3 "fetch\(|axios\." apps/backend/ | grep -iE "req\.\
 **Step 3: If user-controlled, check for URL validation**
 ```
 # Verify: is the URL validated against an allowlist?
-grep -rn --include="*.ts" -iE "allowedDomains|allowed.*url|whitelist.*url|url.*valid" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "allowedDomains|allowed.*url|whitelist.*url|url.*valid" .
 ```
 - ✅ PASS: URL validated against strict allowlist (domain + protocol)
 - ❌ FAIL: No URL validation — attacker can point to internal services or cloud metadata
 
 **Step 4: Check for internal IP blocking**
 ```
-grep -rn --include="*.ts" -iE "127\.0\.0\|localhost|169\.254\|10\.\|192\.168\|0\.0\.0\.0|::1|internal" apps/backend/ | grep -iE "block\|deny\|reject\|forbidden"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "127\.0\.0\|localhost|169\.254\|10\.\|192\.168\|0\.0\.0\.0|::1|internal" . | grep -iE "block\|deny\|reject\|forbidden"
 ```
 - ✅ PASS: Internal/private IPs explicitly blocked in URL validation
 - ❌ FAIL: No check for internal IPs (allows access to cloud metadata, internal services)

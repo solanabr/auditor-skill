@@ -14,7 +14,7 @@ User input `{ "__proto__": { "isAdmin": true } }` pollutes Object.prototype — 
 
 **Step 1: Find deep merge/extend operations**
 ```
-grep -rn --include="*.ts" -iE "merge\(|assign\(|extend\(|deepMerge|_.merge|lodash.*merge" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "merge\(|assign\(|extend\(|deepMerge|_.merge|lodash.*merge" .
 ```
 - Record: All merge operations
 
@@ -27,21 +27,21 @@ grep -rn --include="*.ts" -iE "merge\(|assign\(|extend\(|deepMerge|_.merge|lodas
 
 **Step 3: Check for __proto__ filtering**
 ```
-grep -rn --include="*.ts" "__proto__\|constructor\.prototype\|Object\.create\(null\)" apps/backend/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "__proto__\|constructor\.prototype\|Object\.create\(null\)" .
 ```
 - ✅ PASS: Input sanitized to strip `__proto__`, `constructor`, `prototype` keys, OR Object.create(null) used for lookups
 - ❌ FAIL: No __proto__ protection
 
 **Step 4: Check JSON body parser configuration**
 ```
-grep -rn --include="*.ts" -A5 "express.json\|bodyParser.json" apps/backend/src/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A5 "express.json\|bodyParser.json" .
 ```
 - ✅ PASS: Using modern Express (4.17.3+) which rejects `__proto__` in JSON by default
 - ❌ FAIL: Old Express version or custom JSON parser
 
 **Step 5: Check for qs module (query string) prototype pollution**
 ```
-grep -rn --include="*.ts" "qs\.\|querystring" apps/backend/ | head -10
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "qs\.\|querystring" .
 ```
 - ✅ PASS: Using default Express query parser with depth limit, or qs with `allowPrototypes: false`
 - ❌ FAIL: Custom qs configuration with `allowPrototypes: true`

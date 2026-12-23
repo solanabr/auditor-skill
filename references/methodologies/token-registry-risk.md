@@ -264,13 +264,13 @@ grep -rn -B2 -A6 -iE "catch" --include="*.ts" . | grep -iE "score: *0|flags: *\[
 grep -rn -iE "logoURI|logo_uri|image|uri" --include="*.tsx" . | grep -iE "<img|src=|fetch\("
 
 # Operator: ranking inputs & tie-breaks
-grep -rn -iE "liquidity|volume|trades|holders|concentration|age|lexical|localeCompare|tieBreak|rank" --include="*.ts" packages/ apps/ | grep -iE "primary|variant|score|tier"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target -iE "liquidity|volume|trades|holders|concentration|age|lexical|localeCompare|tieBreak|rank" --include="*.ts" . | grep -iE "primary|variant|score|tier"
 
 # Operator: category exemptions / score floors
-grep -rn -iE "exempt|floor|bump|trusted|minScore|override" --include="*.ts" packages/ apps/ | grep -iE "score|tier|rank"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target -iE "exempt|floor|bump|trusted|minScore|override" --include="*.ts" . | grep -iE "score|tier|rank"
 
 # Operator: provenance on mutations
-grep -rn -iE "source|admin_edited|edited_by|updated_by|provenance" db/ apps/ --include="*.sql" --include="*.ts"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target -iE "source|admin_edited|edited_by|updated_by|provenance" --include="*.sql" --include="*.ts" .
 ```
 
 ---

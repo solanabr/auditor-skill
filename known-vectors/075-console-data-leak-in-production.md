@@ -14,27 +14,27 @@ category: frontend
 
 **Step 1: Count console statements in production code**
 ```
-grep -rn --include="*.tsx" --include="*.ts" "console\.\(log\|warn\|debug\|info\)" apps/web/src/ | grep -v node_modules | wc -l
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" --include="*.ts" "console\.\(log\|warn\|debug\|info\)" . | wc -l
 ```
 - Record: Total count
 
 **Step 2: Check for sensitive data in console statements**
 ```
-grep -rn --include="*.tsx" --include="*.ts" "console\." apps/web/src/ | grep -iE "token|key|secret|password|wallet|balance|user"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" --include="*.ts" "console\." . | grep -iE "token|key|secret|password|wallet|balance|user"
 ```
 - ✅ PASS: Zero results — no sensitive data in console statements
 - ❌ FAIL: Console statements logging tokens, keys, or user data
 
 **Step 3: Check for console stripping in build**
 ```
-grep -rn --include="*.js" --include="*.ts" -iE "drop_console|removeConsole|terser.*console" apps/web/next.config* apps/web/package.json
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="next.config.*" --include="package.json" -iE "drop_console|removeConsole|terser.*console" .
 ```
 - ✅ PASS: Build config strips console.log in production
 - ⚠️ PARTIAL: No console stripping but console statements are minimal/non-sensitive
 
 **Step 4: Check for error boundary logging**
 ```
-grep -rn --include="*.tsx" "console.error\|componentDidCatch\|ErrorBoundary" apps/web/src/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" "console.error\|componentDidCatch\|ErrorBoundary" .
 ```
 - ✅ PASS: Error boundaries log to monitoring service, not console
 - ⚠️ PARTIAL: console.error for errors (acceptable but not ideal)

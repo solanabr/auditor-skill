@@ -1,6 +1,6 @@
 # 10 — Frontend Security Checklist
 
-> Domain: Next.js frontend (apps/web/)  
+> Domain: Next.js frontend, wherever the repository keeps it (e.g. apps/web/)  
 > Severity if missed: MEDIUM to LOW  
 > References: OWASP, project frontend-security instructions, visual-identity rules
 

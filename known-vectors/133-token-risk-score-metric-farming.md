@@ -46,8 +46,8 @@ grep -rn -iE "insufficient|unavailable|unknown|stale|as_of|asOf" --include="*.ts
 
 **Step 4 (operator): Cost-to-game each input**
 ```
-grep -rn -iE "liquidity|volume|trades|holders|concentration|top10|topHolders|age|createdAt" --include="*.ts" packages/ apps/ | grep -iE "score|tier|grade|threshold|weight"
-grep -rn -iE "exempt|floor|bump|trusted|minScore|override|category" --include="*.ts" packages/ apps/ | grep -iE "score|tier|grade"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target -iE "liquidity|volume|trades|holders|concentration|top10|topHolders|age|createdAt" --include="*.ts" . | grep -iE "score|tier|grade|threshold|weight"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target -iE "exempt|floor|bump|trusted|minScore|override|category" --include="*.ts" . | grep -iE "score|tier|grade"
 ```
 - Fill the §5 table from `token-registry-risk.md` for each input: how it is moved, at what cost, and what non-gameable counterpart exists.
 - ✅ PASS: inputs with cost ≈ free (concentration, holder count, headline TVL, wash volume) are weight-capped and paired with at least one non-gameable input (mint / freeze authority state, LP lock, issuer attestation, curated rank); liquidity is depth-at-impact or locked-for-N-days; **category exemptions and score floors are assigned only by admin-audited paths**, never from self-declared metadata; thresholds are treated as public

@@ -14,27 +14,27 @@ Debug routes like `/debug`, `/admin`, `/graphql-playground`, or `/swagger` left 
 
 **Step 1: Search for debug/admin routes**
 ```
-grep -rn --include="*.ts" -iE "\/debug|\/admin|\/test|\/swagger|\/graphql.*playground|\/status|\/healthz|\/metrics|\/pprof" apps/backend/src/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "\/debug|\/admin|\/test|\/swagger|\/graphql.*playground|\/status|\/healthz|\/metrics|\/pprof" .
 ```
 - Record: All potentially sensitive routes
 
 **Step 2: Check if routes are environment-gated**
 ```
-grep -rn --include="*.ts" -B5 "\/debug\|\/admin\|\/test\|\/swagger" apps/backend/ | grep -iE "NODE_ENV\|isDev\|isProduction"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -B5 "\/debug\|\/admin\|\/test\|\/swagger" . | grep -iE "NODE_ENV\|isDev\|isProduction"
 ```
 - ✅ PASS: Debug routes only registered when `NODE_ENV !== 'production'`
 - ❌ FAIL: Debug routes always registered regardless of environment
 
 **Step 3: Check for auth on admin routes**
 ```
-grep -rn --include="*.ts" -B3 "\/admin" apps/backend/ | grep -iE "auth\|verify\|middleware\|admin.*only"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -B3 "\/admin" . | grep -iE "auth\|verify\|middleware\|admin.*only"
 ```
 - ✅ PASS: Admin routes have authentication middleware
 - ❌ FAIL: Admin routes accessible without authentication
 
 **Step 4: Check for environment files**
 ```
-grep -rn "NODE_ENV" apps/backend/src/ | head -5
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.js" "NODE_ENV" .
 # Adapt filenames to your deploy platform (render.yaml, fly.toml, docker-compose.yml, etc.)
 grep "NODE_ENV" <your-deploy-config>.yaml 2>/dev/null
 ```

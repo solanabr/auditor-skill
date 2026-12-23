@@ -21,7 +21,7 @@ grep -rn --include="*.ts" --include="*.tsx" -iE "supabase|firebase|SUPABASE|FIRE
 
 **Step 2: Check for anon/public key in frontend**
 ```
-grep -rn --include="*.ts" --include="*.tsx" "NEXT_PUBLIC.*SUPABASE\|NEXT_PUBLIC.*FIREBASE\|supabaseUrl\|supabaseAnonKey" apps/web/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.tsx" "NEXT_PUBLIC.*SUPABASE\|NEXT_PUBLIC.*FIREBASE\|supabaseUrl\|supabaseAnonKey" .
 ```
 - Record: Is the anon key exposed (it always is in BaaS architecture)
 
@@ -42,7 +42,7 @@ grep -rn "CREATE POLICY" . --include="*.sql" | grep -oE "(SELECT|INSERT|UPDATE|D
 
 **Step 5: Check for service_role key in frontend**
 ```
-grep -rn --include="*.ts" --include="*.tsx" -iE "service.role\|SERVICE_ROLE\|supabase.*admin\|service.*key" apps/web/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.tsx" -iE "service.role\|SERVICE_ROLE\|supabase.*admin\|service.*key" .
 ```
 - ✅ PASS: Zero results — service_role key never appears in frontend code
 - ❌ FAIL: Service_role key in any client-side file (bypasses ALL RLS)

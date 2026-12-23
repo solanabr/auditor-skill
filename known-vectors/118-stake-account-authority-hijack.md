@@ -38,7 +38,7 @@ grep -rn --include="*.rs" -iE "remaining_accounts|Vec<Instruction>|invoke(_signe
 
 **Step 4: Verify off-chain monitoring/allowlist covers both roles**
 ```
-grep -rn -iE "Authorize|Staker|Withdrawer|stake.*authority" --include="*.ts" apps/ packages/ scripts/
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target -iE "Authorize|Staker|Withdrawer|stake.*authority" --include="*.ts" .
 ```
 - ✅ PASS: monitoring/alerting and any signer allowlist treat Staker and Withdrawer changes identically (equal severity), and unexpected authority changes trigger an alert/block
 - ❌ FAIL: monitoring keys only on Withdrawer or on balance movement — a Staker-only reassignment is invisible
