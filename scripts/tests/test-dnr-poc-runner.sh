@@ -2493,7 +2493,7 @@ done <<'CONFIGS'
 .claude.json|{"mcpServers":{"s":{"command":"s","args":["--routing-key","logs"]}}}\n|
 .claude/settings.json|{"env":{"RPC_ENDPOINT":"https://rpc.example.invalid/3f2c1a9e-8b7d-4c6e-9f1a-2b3c4d5e6f7a/0123456789abcdef0123456789abcdef01234567"}}\n|Claude Code credentials
 .claude/settings.json|{"env":{"ANTHROPIC_BASE_URL":"https://gateway.ai.cloudflare.com/v1/0a1b2c3d4e5f60718293a4b5c6d7e8f9/my-gateway/google-ai-studio?key=x"}}\n|Claude Code credentials
-.claude.json|{"mcpServers":{"o":{"command":"npx","args":["openapi-mcp","--spec","https://gitlab.example.invalid/o/r/-/raw/9fceb02d0ae598e95dc970b74767f19372d61af8/openapi.json?private_token=x"]}}}\n|Claude Code credentials
+.claude.json|{"mcpServers":{"o":{"command":"npx","args":["openapi-mcp"],"env":{"OPENAPI_SPEC":"https://gitlab.example.invalid/o/r/-/raw/9fceb02d0ae598e95dc970b74767f19372d61af8/openapi.json?private_token=x"}}}}\n|Claude Code credentials
 .claude.json|{"mcpServers":{"s":{"command":"s","args":["--cache-key","logs"]}}}\n|Claude Code credentials
 .claude/settings.json|{"env":{"CLAUDE_CODE_API_KEY_HELPER_TTL_MS":"900000"}}\n|
 .claude/settings.json|{"env":{"OAUTH_TOKEN_TTL":"3600"}}\n|
@@ -2544,6 +2544,37 @@ big "$T/fb-7/.claude.json" '{"projects":{"/w":{"history":[{"display":"' "$M9" '"
 code="$(dcreds -- "$T/fb-7")"
 [ "$code" = 1 ] && lines_are "Claude Code credentials (1)" "~/.claude.json" \
   && ok "a history of 18 MiB, its entries of 9 MiB each decoded whole, counts for a token in one" || { bad "a history of 18 MiB: $code"; cat "$T/creds.out" >&2; }
+# A long string of escapes is read in bounded memory: Python's re keeps state for each repeat it may have to go
+# back on, more than 100 bytes for each escape, so one unbounded match over such a string takes gigabytes.
+# pcreds <home>: dcreds on that home, and the most memory a process of the check held, in MiB, in $T/peak
+pcreds() {
+  (cd "$WT" && python3 -I -c 'import resource, subprocess, sys
+code = subprocess.call(sys.argv[2:])
+peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+with open(sys.argv[1], "w") as f:
+    f.write("%d" % (peak >> 20 if sys.platform == "darwin" else peak >> 10))
+sys.exit(code)' "$T/peak" env -i HOME="$CLEANHOME" PATH="$PATH" "$BASH" "$T/iso-driver.sh" "$ROOT" creds "$1") >"$T/creds.out" 2>&1
+  echo $?
+}
+# escapes <file> <MiB> <count>: an array of that many strings, each that many MiB of \n escapes, then a token
+escapes() {
+  mkdir -p "$(dirname "$1")"
+  python3 -I -c 'import sys
+text = "\"" + "\\n" * (int(sys.argv[2]) << 19) + "\""
+with open(sys.argv[1], "w") as f:
+    f.write("{\"history\":[" + ",".join([text] * int(sys.argv[3])) + "],\"mcpServers\":{\"gh\":{\"env\":{\"GITHUB_TOKEN\":\"t\"}}}}\n")' "$1" "$2" "$3"
+}
+while read -r mib count what; do
+  FH="$T/fb-escapes-$count"; escapes "$FH/.claude.json" "$mib" "$count"; rm -f "$T/peak"
+  code="$(pcreds "$FH")"; peak="$(cat "$T/peak" 2>/dev/null)"
+  [ "$code" = 1 ] && lines_are "Claude Code credentials (1)" "~/.claude.json" && [ "${peak:-9999}" -lt 512 ] \
+    && ok "a ~/.claude.json with $what before a token counts, and the check holds ${peak} MiB, under 512" \
+    || { bad "a ~/.claude.json with $what: $code, ${peak:-?} MiB held"; cat "$T/creds.out" >&2; }
+  rm -rf "$FH"
+done <<'CASES'
+40 1 a string of 40 MiB of escapes
+14 2 an array of two strings of 14 MiB of escapes
+CASES
 # git's store counts by the file its --file names, when that file is readable: the file counts, not the git
 # config, as the code here could read it without git. "~" as a word of its own is the home; the helper may be
 # named by an absolute path, and the option by an abbreviation, as git takes it (--fi).
@@ -2973,6 +3004,13 @@ code="$(ngate AUDITOR_EXEC_MODE=native PATH="$T/shim:$T/nopy" -- --crate audit_1
 [ "$code" = 3 ] && grep -qxF "[PoC-ATTEMPTED] blocker: python3 is not on PATH, so run.sh cannot tell whether incident_1 holds an INCIDENTS.json, or read the root_cause_class one records (OUTPUT-RULES.md Rule 11a) — nothing was copied or built." "$T/out" \
   && new_nothing_ran && one_blocker && ok "an audit's crate in native mode without python3, beside incident_* directories -> exit 3, the blocker says what cannot be told" \
   || { bad "an audit's crate in native mode without python3, beside incident_* directories: exit $code"; cat "$T/out" >&2; }
+# So does the blocker of an incident's own crate, here with no INCIDENTS.json in its run directory.
+mv "$IJ" "$T/ij.keep"
+code="$(ngate AUDITOR_EXEC_MODE=native PATH="$T/shim:$T/nopy" -- --crate incident_1/poc/INC-1.1 "${IVULN[@]}")"
+mv "$T/ij.keep" "$IJ"
+[ "$code" = 3 ] && grep -qxF "[PoC-ATTEMPTED] blocker: python3 is not on PATH, so run.sh cannot tell whether incident_1 holds an INCIDENTS.json, or read the root_cause_class one records (OUTPUT-RULES.md Rule 11a) — nothing was copied or built." "$T/out" \
+  && new_nothing_ran && one_blocker && ok "an incident's crate without INCIDENTS.json and without python3 -> exit 3, the blocker says what cannot be told" \
+  || { bad "an incident's crate without INCIDENTS.json and without python3: exit $code"; cat "$T/out" >&2; }
 mkdir -p "$T/elsewhere-run"
 printf '{"incidents": [{"id": "INC-3.1", "root_cause_class": "supply_chain_or_ci"}]}\n' > "$T/elsewhere-run/INCIDENTS.json"
 NOTE_PASSED='>> note: the incident rule counts only the run directories the auditor made (incident_<n>, with a .gitignore of exactly *), so it passed over '

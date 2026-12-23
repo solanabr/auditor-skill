@@ -397,6 +397,9 @@ check "isolated mode where the self-check cannot run (no python3): exit 3, nothi
 run "$TARGET" "$WT" PATH="$T/fake:$T/sys-nopy" -- cargo-test --run audit_1 --src .
 check "native mode without python3: a blocker before anything is copied, since only python3 tells that incident_1 holds no INCIDENTS.json" \
   sh -c "[ '$RC' = 3 ] && grep -qxF 'target: blocker: python3 is not on PATH, so target.sh cannot tell whether incident_1 holds an INCIDENTS.json, or read the root_cause_class one records (OUTPUT-RULES.md Rule 11a) — nothing was copied or built.' '$T/err' && [ -z \"\$(ls -A '$NT')\" ]"
+run "$TARGET" "$WT" PATH="$T/fake:$T/sys-nopy" -- cargo-test --run incident_1 --src .
+check "an incident run without python3 and without INCIDENTS.json: exit 3, nothing copied, and the blocker doesn't say the file is there" \
+  sh -c "[ '$RC' = 3 ] && grep -qxF 'target: blocker: python3 is not on PATH, so target.sh cannot tell whether incident_1 holds an INCIDENTS.json, or read the root_cause_class one records (OUTPUT-RULES.md Rule 11a) — nothing was copied or built.' '$T/err' && [ -z \"\$(ls -A '$NT')\" ]"
 if [ "$ISOLATED_OK" = 1 ]; then
   run "$TARGET" "$WT" AUDITOR_EXEC_MODE=isolated GITHUB_TOKEN=x -- cargo-test --run audit_1 --src .
   check "isolated mode names target.sh's own variables that look like credentials, and goes on" \
@@ -929,16 +932,18 @@ settings
 # target.sh: a source that is not a repository, submodules, and what must be in place.
 # =================================================================================================
 # $T/plain is not a repository: a package with target/, sub/TARGET/, node_modules/ and sub/Node_Modules/
-# directories, a run directory, two more spelled AUDIT_7 and Incident_9 (a volume that ignores case finds audit_7
-# under the name AUDIT_7), the store as .Audit-Memory, a top-level audit_notes.md, a link and a FIFO.
+# directories, a run directory, incident_9, the store as audit-mem creates it (.audit-memory), a top-level
+# audit_notes.md, a link and a FIFO. $T/plain-case holds the same names in other letters: AUDIT_7, Incident_9 and
+# .Audit-Memory (a volume that ignores case finds audit_7 under the name AUDIT_7). find lists a name as it was
+# created, so each spelling needs a tree of its own.
 P=$T/plain
-mkdir -p "$P/src" "$P/target" "$P/sub/TARGET" "$P/node_modules/x" "$P/sub/Node_Modules" "$P/sub/keep" "$P/.Audit-Memory" \
-  "$P/AUDIT_7" "$P/Incident_9"
+mkdir -p "$P/src" "$P/target" "$P/sub/TARGET" "$P/node_modules/x" "$P/sub/Node_Modules" "$P/sub/keep" "$P/.audit-memory" \
+  "$P/incident_9"
 printf '[package]\nname = "plainpkg"\nversion = "0.1.0"\n' > "$P/Cargo.toml"
 printf 'fn p() {}\n' > "$P/src/lib.rs"
 printf 'built\n' > "$P/target/out"; printf 'built\n' > "$P/sub/TARGET/out"; printf 'js\n' > "$P/sub/Node_Modules/y"
-printf 'kept\n' > "$P/sub/keep/file"; printf 'db\n' > "$P/.Audit-Memory/audit.db"; printf 'notes\n' > "$P/audit_notes.md"
-printf 'run\n' > "$P/AUDIT_7/notes.md"; printf 'hunt\n' > "$P/Incident_9/notes.md"
+printf 'kept\n' > "$P/sub/keep/file"; printf 'db\n' > "$P/.audit-memory/audit.db"; printf 'notes\n' > "$P/audit_notes.md"
+printf 'hunt\n' > "$P/incident_9/notes.md"
 ln -s /etc/hosts "$P/lnk"
 mkfifo "$P/pipe" 2>/dev/null || true
 ( cd "$P" && "$ROOT/scripts/rundir.sh" new audit ) >/dev/null && printf 'native\n' > "$P/audit_1/exec-mode"
@@ -947,6 +952,14 @@ run "$TARGET" "$P" -- cargo-test --run audit_1 --src .
 check "a source that is not a repository is copied file by file, without run directories, the store, target/ and node_modules/ in any letter case" \
   sh -c "[ '$RC' = 0 ] && grep -qxF 'listing: . ./Cargo.toml ./lnk ./src ./src/lib.rs ./sub ./sub/keep ./sub/keep/file ' '$T/calls'"
 check "... its links kept as links, never followed" grep -qxF 'link: ./lnk -> /etc/hosts' "$T/calls"
+PC2=$T/plain-case
+mkdir -p "$PC2/src" "$PC2/.Audit-Memory" "$PC2/AUDIT_7" "$PC2/Incident_9"
+cp "$P/Cargo.toml" "$PC2/Cargo.toml"; cp "$P/src/lib.rs" "$PC2/src/lib.rs"
+printf 'db\n' > "$PC2/.Audit-Memory/audit.db"; printf 'run\n' > "$PC2/AUDIT_7/notes.md"; printf 'hunt\n' > "$PC2/Incident_9/notes.md"
+( cd "$PC2" && "$ROOT/scripts/rundir.sh" new audit ) >/dev/null && printf 'native\n' > "$PC2/audit_1/exec-mode"
+run "$TARGET" "$PC2" -- cargo-test --run audit_1 --src .
+check "... and without a run directory or the store spelled in other letters (AUDIT_7, Incident_9, .Audit-Memory)" \
+  sh -c "[ '$RC' = 0 ] && grep -qxF 'listing: . ./Cargo.toml ./src ./src/lib.rs ' '$T/calls'"
 run "$TARGET" "$P" -- cargo-test --run audit_1 --src . --rev HEAD
 check "--rev with a source that is not a repository is refused" sh -c "[ '$RC' = 64 ] && grep -qxF 'target: refused: --rev needs a repository --src, and . is not the top level of one' '$T/err'"
 run "$TARGET" "$WT" -- cargo-test --run audit_1 --src programs
