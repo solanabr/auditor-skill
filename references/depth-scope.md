@@ -101,7 +101,7 @@ quick-scan selects each section of a detected domain. A gated section is selecte
 quick-scan selects, from `known-vectors/INDEX.md`:
 - **The `always (…)` rows of severity 7 or more of the detected domains.** The phase in the cell names the domain: crypto is on-chain, custody is keys, and devops is every repository.
   - crypto: 001, 004, 008, 013, 015, 020, 137;
-  - backend: 054, 055;
+  - backend: 039, 054, 055;
   - frontend: 062, 072, 073;
   - devops: 076, 077, 078, 079, 082, 083, 089, 091, 092, 097, 098, 100, 144;
   - ai-agent: 110;

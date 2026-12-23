@@ -1,12 +1,12 @@
 ---
 id: 99
 title: "Insecure WebSocket Connections"
-severity: 6
+severity: 7
 category: devops
 ---
 
 ### 99 — Insecure WebSocket Connections
-**Severity: 6** | **Real: WebSocket hijacking, missing auth on WS connections**
+**Severity: 7** | **Real: WebSocket hijacking, missing auth on WS connections**
 
 WebSocket upgrade without authentication — attacker connects directly and receives real-time data or sends commands.
 
