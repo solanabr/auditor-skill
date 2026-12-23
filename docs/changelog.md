@@ -4,9 +4,31 @@ What each release of auditor-skill added, newest first. The README's [What's new
 
 A patch release (X.Y.Z) moves only the plugin's version, which plugin users receive when they update the plugin; a minor release (X.Y.0) moves every version reference and is tagged with a GitHub Release ([docs/CONTRIBUTING.md §3](CONTRIBUTING.md#3-branch-and-pr-flow)). The entries name the pull requests they come from.
 
-## 7.7 (7.7.0 to 7.7.4, November 2026)
+## 7.7 (7.7.0 to 7.7.6, November and December 2026)
 
 7.7.0 is the minor release that closes the 7.6.x patch series: the patches 7.6.2 to 7.6.9 (#47 to #54) merged with it on 2026-11-04, as one stack. The host-kernel coverage (#58) merged before 7.7.2 and left the version as it was, so it shipped with 7.7.2 (#70, 2026-11-09). #70's description calls that content 7.7.1, a version that was never published.
+
+### 7.7.6 (#87 to #89, #95 to #109)
+
+If you audited with an earlier version, three of the fixes can change a verdict: the grep recipes, the price side and the rounding of redemptions.
+
+- **Collateral LST at a stored exchange rate.** KV-145 and checklist 06 §6.18 (ECON-095..100) cover Hylo's stability pool, which lost 9,863,670 hyUSD on 2026-12-11: the swap paid at the stake pool's live rate and booked the trade at a rate stored once per epoch. `stablecoin.md` §12 covers two-token designs on LST collateral (#99, which closes #92).
+- **Agave v4.5 runtime changes.** KV-142 (variable rent, SIMD-0437), KV-143 (address translation, SIMD-0460) and eight items: AV-091..093, ECON-093..094, OPS-088..089 and FV-074 (#87).
+- **Secret residue outside the repository.** KV-144 and checklist 12 §12.9 (SEC-054..059): keys left in temp directories, CI workspaces and caches, process arguments, shell history and keystores (#88).
+- **Grep recipes that missed what they look for.** 64 recipe lines in 38 known vectors joined their alternatives with `\|` under `grep -E`, where it is a literal bar, so those alternatives were never found. They are fixed with nine more patterns, and a self-test reads every pattern of the corpus (#109).
+- **The price side.** `oracles.md` §11 and `lending.md` §3 had it swapped. Collateral is valued at the lower of spot and TWAP, debt at the higher (#102).
+- **Rounding of redemptions.** AR-023 asked for rounding in the user's favor, and `stablecoin.md` §8 passed a burn fee rounded down. Payouts round down; fees and the shares burned round up (#97).
+- **Full audits walk every checklist in scope.** `FULL-AUDIT.md` has a step for Python, other languages, off-chain Rust and AI agents. Checklist items describe the shape to check instead of one program's names, and the searches start at the repository root instead of `apps/` (#103). Three pairs of duplicate vectors have one severity, and two items that are not about PHP left the PHP section (#100).
+- **GitHub Actions recipes.** R7 lists a `ref:` or `repository:` whose value is on the next line or behind an anchor, a tag or an alias, and the pin lookup reads branches as well as tags (#104).
+- **Agents and runners.** Claude Code refuses a subagent's write of a file named `REPORT.md`, so the audit commands now write it from the text `audit-reporter` returns, and `patch-engineer` builds natively when no mode is recorded (#98). The credential self-check reads a long string of escapes in bounded memory (#101). `preflight.sh` starts beside the devices Claude Code's Linux sandbox mounts (#95) and prints no broken pipe when it stops at the entry limit (#108). An empty `objects/info/alternates` is no alternates (#96).
+- **Quick, PDF and dependency audit.** Bundled or minified JavaScript no longer makes Quick detect a domain, `report-to-pdf.sh` takes the reports of quick-scan and deep-review, and `deps.sh cargo-audit` says whether anything went out (#106).
+- **Rust tools.** `audit-mem`'s readers hold one lock for the whole call, and `audit-scan` lists a module file it did not enter (#107). Rebuild the tools after the update, as after every update.
+- **Self-tests.** Checks that could pass without testing their case now test it (#105).
+
+### 7.7.5 (#73)
+
+- **README and docs.** The README is a front page, and what left it lives in `docs/`: an [index](README.md), an [FAQ](faq.md), this changelog, the [repository layout](repository-layout.md) and [other agents](other-agents.md). The reference of the bundled scripts moved from `power-tools.md` to four pages of its own.
+- **CI on Python 3.12 and later.** The self-test of a deeply nested lockfile no longer depends on the Python version. `lock-delta` itself was right.
 
 ### 7.7.4 (#72)
 

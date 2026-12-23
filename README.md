@@ -344,6 +344,8 @@ Through 7.6.0, `install.sh` without a path installed into the current directory'
 
 Newest first; each entry in full, with the earlier releases: [docs/changelog.md](docs/changelog.md).
 
+- **7.7.6** — Hylo's stability-pool loss (KV-145, ECON-095..100), Agave v4.5's rent and address-translation changes (KV-142, KV-143), secret residue outside the repository (KV-144), and fixes: grep recipes that missed what they look for, a swapped price side, the rounding of redemptions, and checklists a Full audit skipped.
+- **7.7.5** — The README and docs rewritten, with a docs index, an FAQ and a changelog.
 - **7.7.4** — SQLite 3.54 in the Rust tools, through rusqlite 0.41, clearing RUSTSEC-2026-0459; building them now needs Rust 1.89 or newer.
 - **7.7.3** — Three depths and a CI mode: `references/depth-scope.md`, diff-audit's line and lockfile budgets, the `templates/ci/auditor-pr.yml` workflow, a named report from each Quick command, a Generated line in every report (`rundir.sh stamp`) that says no person reviewed it unless `AUDITOR_REVIEW_STATEMENT` says otherwise, and measured costs.
 - **7.7.2** — Strict mode is opt-in, builds run natively by default, and Anchor builds work in the runners. It also brings the host kernel and network attack surface: KV-141, DEP-097..102 and a playbook.
