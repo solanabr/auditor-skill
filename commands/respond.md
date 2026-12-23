@@ -40,10 +40,10 @@ carries out none of that plan.
 working tree, parses the lead, mints or adopts the run directory, snapshots the
 programs, gets the human's yes and runs the collector with exactly the approved
 values, asks the questions, and presents the results. It hands all reading and
-analysis of the incident corpus to the `auditor:incident-responder` agent, one phase at a
-time, through the `auditor:dnr-analyze` skill (the Skill tool), which runs the
-agent as a fork. The agent's tool list has no MCP tools, so it cannot call a
-signing or transfer tool.
+analysis of the incident corpus to the `auditor:incident-responder` agent, one
+phase at a time, through the `auditor:dnr-analyze` skill (the Skill tool), which
+runs the agent as a fork. The agent's tool list has no MCP tools, so it cannot
+call a signing or transfer tool.
 This command runs in your session, where every connected MCP server stays
 callable; it calls no MCP tool. Before a live incident, disconnect or deny
 write-capable MCP servers (for example, tools that transfer or stake). The command
@@ -256,8 +256,8 @@ Code asks about a shell read outside the working directory.
    It returns the verdict so far, the figures with the ledger rows behind them, and
    the implicated handler.
 
-5. **Root cause & PoC (Phase 3)** (this command). Spawn `auditor:context-builder` on the
-   implicated handler in the source deployed at the incident slot. Read that
+5. **Root cause & PoC (Phase 3)** (this command). Spawn `auditor:context-builder`
+   on the implicated handler in the source deployed at the incident slot. Read that
    revision without checking it out (Rule 11c), as `/auditor:hunt` step 5 does:
    `"${CLAUDE_PLUGIN_ROOT}/scripts/git-ro.sh" copy <repo> incident_<n>` makes a
    bare copy and prints its path (`incident_<n>/src.git`, then `src-2.git`, …), and
@@ -265,9 +265,9 @@ Code asks about a shell read outside the working directory.
    reads from it, with `<repo>` the `--repo` path inside the working directory (`.`
    when you run in the checkout); a `--repo` outside it is copied and read with raw
    git, which asks each time, in the form hunt step 5 gives. Never `checkout`,
-   `switch` or `worktree add` in `--repo`. Then spawn
-   `auditor:poc-engineer` in incident mode to reproduce on the bytes from step 1 (Leg 3)
-   with `run.sh --vulnerable-so incident_<n>/bin/<program>.so` alone — in-process
+   `switch` or `worktree add` in `--repo`. Then spawn `auditor:poc-engineer` in
+   incident mode to reproduce on the bytes from step 1 (Leg 3) with
+   `run.sh --vulnerable-so incident_<n>/bin/<program>.so` alone — in-process
    SVM or a local surfnet, harness keys only, asserting the observed effect with
    `assert_exploit_effect!`. Leg 3 is
    met only when `run.sh` ends with `OK: reproduced on prebuilt bytes — vulnerable
@@ -287,8 +287,8 @@ Code asks about a shell read outside the working directory.
    the ledger header's Execution mode line what `incident_<n>/exec-mode` holds
    (`recorded:`, or `none recorded`) and the mode the runners' `>> execution mode:`
    line shows (`in force:`), which is never written back; the report says which
-   mode ran. Before `auditor:poc-engineer` runs, `INCIDENTS.json` must record the incident
-   with its `id` and `root_cause_class` (`unknown` until it is known):
+   mode ran. Before `auditor:poc-engineer` runs, `INCIDENTS.json` must record the
+   incident with its `id` and `root_cause_class` (`unknown` until it is known):
    `run.sh --crate` reads it, stops when it cannot, and holds a
    `supply_chain_or_ci` incident to isolated mode on its dumped bytes (Rule 11a).
    An `INC-<n>.<k>` lead's entry is there already. Otherwise add the entry with the
@@ -303,16 +303,16 @@ Code asks about a shell read outside the working directory.
    holding exactly `*`) records a `supply_chain_or_ci` incident or cannot be read;
    another `Incident*` folder, such as a client's in an archive, is passed over
    with a note (Rule 11a).
-   Hand `auditor:poc-engineer` the PoC build cache from the ledger header, if any, and pass
-   one it creates to the agent for that header. Before the Leg 3 line counts, check the
-   crate's harness copy and its `non-registry code:` line as `/auditor:poc` step 6
-   does. `key_compromise` stays at `suspected` unless a person records a custodian
-   attestation word for word (README).
+   Hand `auditor:poc-engineer` the PoC build cache from the ledger header, if any,
+   and pass one it creates to the agent for that header. Before the Leg 3 line
+   counts, check the crate's harness copy and its `non-registry code:` line as
+   `/auditor:poc` step 6 does. `key_compromise` stays at `suspected` unless a person
+   records a custodian attestation word for word (README).
 
 6. **The plan (Phase 4), in the `auditor:dnr-analyze` skill.** Invoke it with
-   arguments that start `respond plan incident_<n>` and carry the `auditor:context-builder`
-   and `auditor:poc-engineer` results (as in hunt step 7, the re-run flag and the build
-   cache included). It writes
+   arguments that start `respond plan incident_<n>` and carry the
+   `auditor:context-builder` and `auditor:poc-engineer` results (as in hunt step 7,
+   the re-run flag and the build cache included). It writes
    `incident_<n>/RESPONSE-INC-<n>.<k>.md` from
    `${CLAUDE_PLUGIN_ROOT}/templates/response-plan.md`; a plan written for another
    lead is never overwritten. It covers the verdict, the timeline, containment, the
