@@ -131,12 +131,14 @@ others() { awk -v f="$2" '{ p = $0; sub(/^[0-9]+ [0-9]+ /, "", p); if (p != f) p
 # =================================================================================================
 check "report-to-pdf.sh starts with #!/bin/bash" test "$(sed -n 1p "$PDF")" = '#!/bin/bash'
 check "report-to-pdf.sh is executable" test -x "$PDF"
-SHAPES='audit_<n>/REPORT.md, audit_<n>/RE-AUDIT.md, audit_<n>/PR-REPORT.md or incident_<n>/INCIDENT_REPORT.md'
+SHAPES='audit_<n>/REPORT.md, audit_<n>/RE-AUDIT.md, audit_<n>/PR-REPORT.md, audit_<n>/QUICK-SCAN.md, audit_<n>/DEEP-REVIEW-<unit>.md (<unit> of letters, digits, - and _) or incident_<n>/INCIDENT_REPORT.md'
 mkdir "$W/audit_0"; printf '# r\n' > "$W/audit_0/REPORT.md"; ln -s "$R" "$W/audit_00"
 mkdir "$W/notes"; printf '# n\n' > "$W/notes/REPORT.md"; printf '# o\n' > "$W/$R/notes.md"
 : > "$FAKE_LOG"; tree "$W" > "$T/tree.before"
 for bad in "$W/$R/REPORT.md" "/tmp/$R/REPORT.md" "../wt/$R/REPORT.md" "$R/notes.md" "$R/REPORT.markdown" "$R/report.md" \
            "$R/../$R/REPORT.md" "$R/./REPORT.md" "$R//REPORT.md" "notes/REPORT.md" "REPORT.md" "$R/sub/REPORT.md" \
+           "$R/DEEP-REVIEW-.md" "$R/DEEP-REVIEW-a.b.md" "$R/DEEP-REVIEW-a b.md" "$R/DEEP-REVIEW-é.md" "$R/sub/DEEP-REVIEW-a.md" \
+           "$R/DEEP-REVIEW-a/REPORT.md" "$I/DEEP-REVIEW-a.md" "$I/QUICK-SCAN.md" \
            "$I/REPORT.md" "$R/INCIDENT_REPORT.md" "audit_x/REPORT.md" "Audit_1/REPORT.md" "-$R/REPORT.md"; do
   run "$FAKE_PATH" "$bad"
   check "the report $bad is refused (exit 2)" test "$RC" = 2
@@ -246,7 +248,7 @@ check "render: without xelatex, lualatex is taken" has "$FAKE_LOG" "[--pdf-engin
 : > "$FAKE_LOG"
 run "$T/pandoc-fake:$T/pdftex:$T/tools" "$R/REPORT.md"
 check "render: with pdflatex alone, pdflatex" has "$FAKE_LOG" "[--pdf-engine=pdflatex]"
-for f in RE-AUDIT PR-REPORT; do
+for f in RE-AUDIT PR-REPORT QUICK-SCAN DEEP-REVIEW-swap_v2 DEEP-REVIEW-swap_v2-2 DEEP-REVIEW--T--transfer; do
   printf '# %s\n' "$f" > "$W/$R/$f.md"
   run "$FAKE_PATH" "./$R/$f.md"
   check "render: $R/$f.md gives $R/$f.pdf" sh -c "[ $RC = 0 ] && [ -s '$W/$R/$f.pdf' ]"

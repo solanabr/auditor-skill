@@ -14,6 +14,8 @@ A marker is a backticked token of a Gate cell below, of a row's **Load when (mar
 - Tests: a path holding `test/`, `tests/`, `__tests__/`, `spec/` or `fixtures/`, or a name holding `_test.`, `.test.` or `.spec.`.
 - Docs: `*.md` files, and paths under `docs/`.
 - Vendored: paths under `vendor/`, `node_modules/`, `third_party/`, `target/`, `dist/` or `build/`.
+- Bundled or minified, for the Domain table below only: a file named `*.min.js`, `*.min.mjs`, `*.min.cjs` or `*.bundle.js`, and, in any other `.js`, `.mjs` or `.cjs` file, a match on a line of 1,000 characters or more (Grep `^.{1000}` in a file a domain marker matched gives those line numbers). Such a match detects no domain; a match on a shorter line of the same file still does. Gate markers, the markers of `known-vectors/INDEX.md` and §4's key row match in these files as in any other.
+- A domain whose markers occur only in bundled or minified files, or under `dist/` or `build/`, is not detected, and never silently: scope.md names it on a `not counted` line (§9) and the report on a line of its own (§8), each with the files and the marker, so code someone wrote by hand is not lost there.
 - The files searched are those of the scan's scope for quick-scan, and the whole changed files for diff-audit. A changed file's 1-hop neighbours are evidence, never selectors.
 
 | Domain | Detected when |
@@ -170,6 +172,7 @@ For a manifest or lockfile, diff-audit runs `checklists/11-supply-chain.md` §11
 - **A selected section's items the code does not reach** share one line per section: `[N/A — no site in scope] <first id>..<last id>`, or the ids when they are not a run.
 - **An item of a selected section that needs a call this depth does not make**, such as DEP-067's resolution of an action's SHA to a tag, gets `[N/A at this depth — needs <call>]`.
 - **The sections the selection leaves out:** one line per checklist in Coverage & Limitations, "<checklist> §…, §…: outside <depth>'s scope; /auditor:audit gives their verdicts". No verdict per item.
+- **A domain §1 found only in bundled or minified files, or under `dist/` or `build/`:** one line, "<domain>: not detected; `<marker>` occurs only in <file>, … (bundled or minified, `dist/` or `build/`). If someone wrote one of these by hand, this run did not read <domain>'s sections for it; /auditor:audit does".
 - **The vector rows left out:** one line per INDEX section, "KV-…, KV-…: outside <depth>'s scope (<the rule that left them out>); /auditor:audit gives their verdicts".
 
 <depth> is Quick for quick-scan and CI for diff-audit. This is Rule 4's depth exception (`OUTPUT-RULES.md`).
@@ -182,6 +185,7 @@ For a manifest or lockfile, diff-audit runs `checklists/11-supply-chain.md` §11
 # Scope: <command> <path, or base..head> at <full commit id>
 ## Domains
 <domain>: <marker> in <file>
+not counted: <domain>: <marker> only in <file>, … (bundled or minified, dist/ or build/), one line per domain §1 did not detect for that reason, or: none
 ## Sections
 <checklist file> §<n.m> lines <start>-<end>
 ## Rows

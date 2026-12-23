@@ -232,6 +232,8 @@ with open(sys.argv[2], "a") as calls:
 print(json.dumps({"packages": pkgs, "workspace_members": [p["id"] for p in pkgs], "workspace_root": top}))' "$mp" "$T/calls"
     exit 0 ;;
   audit)
+    # cargo audit --version: FAKE_AUDIT_VERSION, as cargo-audit prints it, or nothing.
+    if [ "${2:-}" = --version ]; then [ -z "${FAKE_AUDIT_VERSION:-}" ] || echo "cargo-audit-audit $FAKE_AUDIT_VERSION"; exit 0; fi
     say "files: $(ls -A | tr '\n' ' ')"
     [ -n "${FAKE_SLEEP:-}" ] && sleep "$FAKE_SLEEP"
     [ -n "${FAKE_AUDIT_OUT:-}" ] && cat "$FAKE_AUDIT_OUT"

@@ -17,7 +17,10 @@
 #                   never writes, text that is not UTF-8), stops the run in strict mode (OUTPUT-RULES.md Rule
 #                   11f); otherwise cargo audit runs with --no-yanked, and a note says so. With --no-fetch it
 #                   adds --no-fetch --no-yanked: the database already in CARGO_HOME, and nothing leaves the
-#                   machine.
+#                   machine. Without --no-fetch, one ">> outside services:" line, on stdout and in the
+#                   output, then says for each row it added to disclosures.tsv what cargo audit's own output
+#                   shows of that request, since an audit.toml in CARGO_HOME can stop either one: fetched,
+#                   perhaps sent, nothing sent, or unknown (audit_sent, below).
 #   cargo-outdated  --manifest <dir>/Cargo.toml, more Cargo.toml files of the workspace, and at most one
 #                   Cargo.lock beside the first: cargo outdated --workspace --exit-code 1 --color never
 #   cargo-tree      the same manifests: cargo tree --workspace --color never
@@ -1989,6 +1992,60 @@ lock_note() {
   printf '>> note: %s; strict mode stops here (Rule 11f)\n' "$note" >&9
   YANKED=0
 }
+# audit_sent <n>: one line, on stdout and in the output, saying what cargo audit's output, which starts after
+# line <n> + 1 of $OUT, shows of the requests its disclosure rows name. From cargo-audit's source, the same in
+# each release listed below (cargo-audit/src/auditor.rs; the line numbers are v0.23.0's):
+#   - unless it is quiet, it prints "Fetching advisory database from `<url>`" before it fetches (380), "Loaded
+#     <n> security advisories (from <path>)" once the database is read (70), and "Updating crates.io index"
+#     before it asks the index (80); it prints nothing for the names it then asks;
+#   - audit.toml's database.fetch = false stops both requests (52, 78; releases before 0.21.1 ignore it), and
+#     yanked.enabled or yanked.update_index = false stops the second (77, 78). output.quiet, or an output.format
+#     of json or sarif, hides all three lines.
+# All three come before it reads the lockfile, so its first line is never the lockfile's text: a first line
+# that is one of the first two shows that it is not quiet, and only then does a line that is not there mean a
+# request that was not made. Releases up to 0.22.0 can clone the index's git copy, when it is missing, with no
+# line at all (rustsec/src/cached_index.rs, open_inner), so for them that stays unknown; so does everything
+# not shown in a release not listed here: read its auditor.rs and cached_index.rs before adding one.
+audit_sent() {
+  local v first loaded=0 known=1 db index=""
+  v=$(sed -n '1s/^cargo-audit\(-audit\)\{0,1\} \([0-9][0-9.]*\)$/\2/p' "$S/audit-version" 2>/dev/null)
+  first=$(sed -n "$(($1 + 2))p" "$OUT")
+  case "$first" in
+    *'Loaded '[0-9]*' security advisories (from '*|*'Fetching advisory database from `'*)
+      loaded=$(grep -cE '^ *Loaded [0-9]+ security advisories \(from ' "$OUT") ;;
+  esac
+  case "$v" in
+    0.17.[56]|0.18.[0-3]|0.19.0|0.20.[01]|0.21.[0-2]|0.22.[0-2]|0.23.0) ;;
+    *) known=0 ;;
+  esac
+  db='unknown whether cargo audit fetched the advisory database, so the request may have been sent'
+  case "$first" in
+    *'Fetching advisory database from `https://github.com/'*)
+      db='cargo audit says it started to fetch the advisory database, not that it finished, so the request may have been sent'
+      [ "$loaded" = 0 ] || db='cargo audit says it fetched the advisory database from there' ;;
+    *'Fetching advisory database from `'*)
+      db='unknown: cargo audit says it fetches the advisory database from another address, which its output names' ;;
+    *'Loaded '[0-9]*' security advisories (from '*)
+      [ "$known" = 0 ] ||
+        db="nothing was sent for the advisory database: cargo audit $v says so before it fetches one, and its output starts with the copy it loaded" ;;
+  esac
+  if [ "$YANKED" = 1 ]; then
+    index='unknown whether cargo audit asked the index which releases were yanked, so the names may have been sent'
+    if grep -qE '^ *Updating crates\.io index$' "$OUT"; then
+      index='cargo audit says it started to update the index for its yanked check, and prints nothing for the names it asks, so they may have been sent'
+    elif [ "$known" = 1 ] && [ "$loaded" != 0 ]; then
+      case "$v" in
+        0.22.[12]|0.23.0)
+          index="nothing was sent: cargo audit $v says so before it asks the index, and its output does not, so its config turned off the yanked check, the index update or the database fetch" ;;
+        *)
+          index="unknown: cargo audit $v shows no index update, but can clone the index's git copy without saying so" ;;
+      esac
+    fi
+    index="; crates.io: $index"
+  fi
+  printf '>> outside services: github.com: %s%s\n' "$db" "$index"
+  printf '>> outside services: github.com: %s%s\n' "$db" "$index" >&9
+}
 case "$ACTION" in
   cargo-audit)
     pin_rust
@@ -2004,8 +2061,15 @@ case "$ACTION" in
       disclose github.com "advisory database (git fetch of the RustSec database)" https://github.com/RustSec/advisory-db
       [ "$YANKED" = 0 ] ||
         disclose crates.io "every crates.io package name in this lockfile (cargo audit's check for yanked releases, the crates.io index)" "$LOCK"
+      # Its version, for audit_sent: --version prints it and exits, before cargo audit reads its config.
+      STEP_OUT=$S/audit-version
+      step "$S/w/$(dir_of "$LOCK")" cargo audit --version
+      STEP_OUT=""
+      cat "$S/audit-version" 2>/dev/null >&9
     fi
+    before=$(wc -l < "$OUT")
     step "$S/w/$(dir_of "$LOCK")" ${NET[@]+"${NET[@]}"} "${AUD[@]}"
+    [ "$NO_FETCH" = 1 ] || audit_sent "$before"
     why=$(stopped)
     [ -z "$why" ] || done_with 3 "cargo audit stopped: $why"
     if [ "$STEP_END" = "exit 0" ]; then done_with 0 "no vulnerability found (exit 0)"; fi
