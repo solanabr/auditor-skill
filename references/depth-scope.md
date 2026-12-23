@@ -72,6 +72,7 @@ quick-scan selects each section of a detected domain. A gated section is selecte
 | on-chain, gated | `checklists/06-program-economic-logic.md` | §6.1 Flash Loan Attacks | 22 | 7 | `flash` · `flashloan` |
 | on-chain, gated | `checklists/06-program-economic-logic.md` | §6.9 Oracle Manipulation | 102 | 9 | `pyth` · `switchboard` · `oracle` · `get_price` · `PriceUpdate` |
 | on-chain, gated | `checklists/06-program-economic-logic.md` | §6.13 Bonding-Curve / AMM Integrity | 153 | 10 | `bonding_curve` · `virtual_reserves` · `curve` · `swap` · `reserve` |
+| on-chain, gated | `checklists/06-program-economic-logic.md` | §6.18 Collateral Valued Through an Exchange Rate (LSTs, Two-Token Stablecoins, Stability Pools) | 208 | 15 | `stake_pool` · `pool_token_supply` · `exchange_rate` · `price_sol` · `stability_pool` · `absorb_loss` |
 | on-chain, gated | `checklists/07-program-opsec-governance.md` | §7.9 Stake & Pre-Signed Governance Safety | 110 | 5 | `stake` · `StakeAuthorize` · `withdrawer` · `durable_nonce` · `advance_nonce` · `nonce_account` |
 | backend | `checklists/09-backend-security.md` | §9.1 Authentication & Wallet Verification | 11 | 12 |  |
 | backend | `checklists/09-backend-security.md` | §9.2 Input Validation & Injection Prevention | 24 | 12 |  |
@@ -106,7 +107,7 @@ quick-scan selects, from `known-vectors/INDEX.md`:
   - devops: 076, 077, 078, 079, 082, 083, 089, 091, 092, 097, 098, 100, 144;
   - ai-agent: 110;
   - custody: 124.
-- **The marker rows of severity 9 or more whose markers occur:** 002, 003, 005, 006, 009, 011, 022, 030, 032, 034, 040, 053, 080, 102, 116, 119, 139, 140.
+- **The marker rows of severity 9 or more whose markers occur:** 002, 003, 005, 006, 009, 011, 022, 030, 032, 034, 040, 053, 080, 102, 116, 119, 139, 140, 145.
 - **141**, read as a marker row: its markers are the backticked tokens after "when … infra-as-code:".
 - **035** when backend is detected; **021** when §7.9's Gate fires; **130** when one of its markers occurs.
 - **001 and 124** whenever keys is detected, whatever else is.
@@ -133,7 +134,7 @@ The CI-only rows:
 | `checklists/11-supply-chain.md` | §11.11 Dependency-Update Review (Delta) | 112 | 48 |
 | `checklists/13-deployment-infrastructure.md` | §13.13 GitHub Actions Trigger Trust | 180 | 11 |
 
-A section is selected once, whatever number of files select it. The most a change can select is 62 sections, about 103 KB, and only when it touches every kind of file. A change to on-chain program source selects at most 39 (41 when a changed file is also a key file), and 46 when it also changes a manifest or lockfile, a workflow and a key file.
+A section is selected once, whatever number of files select it. The most a change can select is 63 sections, about 108 KB, and only when it touches every kind of file. A change to on-chain program source selects at most 40 (42 when a changed file is also a key file), and 47 when it also changes a manifest or lockfile, a workflow and a key file.
 
 ## 5. CI: vector rows
 
