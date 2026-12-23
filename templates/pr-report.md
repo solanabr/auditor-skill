@@ -66,6 +66,8 @@ public, publish ages not checked. Otherwise drop this section.}
   sent only where the tool's own output names that service's address as one it reached, and otherwise that it
   may have been sent. A line saying what a tool loaded or scanned, such as cargo audit's
   `Loaded … security advisories (from <folder>)`, names a local copy and shows no request.
+  `deps.sh cargo-audit` reads that output itself: give what its `>> outside services:` line says of each row,
+  and write that nothing was sent only where that line says so.
 
 ## Notes & Nitpicks
 

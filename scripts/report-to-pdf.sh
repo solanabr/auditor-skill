@@ -10,7 +10,9 @@
 # and from the working directory):
 #   "${CLAUDE_PLUGIN_ROOT}/scripts/report-to-pdf.sh" [path/to/REPORT.md]
 #
-# The path is audit_<n>/REPORT.md, audit_<n>/RE-AUDIT.md, audit_<n>/PR-REPORT.md or
+# The path is audit_<n>/REPORT.md, audit_<n>/RE-AUDIT.md, audit_<n>/PR-REPORT.md,
+# audit_<n>/QUICK-SCAN.md, audit_<n>/DEEP-REVIEW-<unit>.md (<unit> of letters, digits,
+# - and _, as /auditor:deep-review names it, its -2, -3 and on included) or
 # incident_<n>/INCIDENT_REPORT.md, relative to the working directory, in a run
 # directory (scripts/lib/confine.sh: directly in the working directory, holding no
 # symbolic link, untracked in any letter case, with a .gitignore holding exactly "*"),
@@ -61,7 +63,7 @@ FILTER="$here/pdf/no-remote.lua"
 exec </dev/null
 
 refuse() { confine_refuse "$1"; }
-SHAPES='audit_<n>/REPORT.md, audit_<n>/RE-AUDIT.md, audit_<n>/PR-REPORT.md or incident_<n>/INCIDENT_REPORT.md'
+SHAPES='audit_<n>/REPORT.md, audit_<n>/RE-AUDIT.md, audit_<n>/PR-REPORT.md, audit_<n>/QUICK-SCAN.md, audit_<n>/DEEP-REVIEW-<unit>.md (<unit> of letters, digits, - and _) or incident_<n>/INCIDENT_REPORT.md'
 
 # ---- Resolve input ----------------------------------------------------------
 [ $# -le 1 ] || refuse "usage: report-to-pdf.sh [path/to/REPORT.md], one of $SHAPES"
@@ -85,7 +87,10 @@ fi
 IN=${INPUT#./}
 RUN=""
 case "$IN" in
-  audit_*/REPORT.md|audit_*/RE-AUDIT.md|audit_*/PR-REPORT.md) RUN=${IN%/*} ;;
+  audit_*/REPORT.md|audit_*/RE-AUDIT.md|audit_*/PR-REPORT.md|audit_*/QUICK-SCAN.md) RUN=${IN%/*} ;;
+  audit_*/DEEP-REVIEW-?*.md)
+    unit=${IN##*/DEEP-REVIEW-}
+    case "${unit%.md}" in *[!A-Za-z0-9_-]*) ;; *) RUN=${IN%/*} ;; esac ;;
   incident_*/INCIDENT_REPORT.md) RUN=${IN%/*} ;;
 esac
 if [ -z "$RUN" ] || ! confine_rundir_name "$RUN"; then

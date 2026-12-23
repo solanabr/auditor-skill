@@ -9,7 +9,9 @@
 #      are rows of the index; the duplicate pairs are the index's consolidation map;
 #   3. §5's repository-level rows are always rows of the index;
 #   4. §4's bound ("The most a change can select is <N> sections") is the number of sections a change can select:
-#      every domain's §2 rows, §2's 11.1, 11.8, 12.1, 12.5 and 13.9, and §4's CI-only rows.
+#      every domain's §2 rows, §2's 11.1, 11.8, 12.1, 12.5 and 13.9, and §4's CI-only rows;
+#   5. bundled and minified files detect no domain (§1), for the Domain table only, and §8 and §9 name each domain
+#      found only there, so the rule hides no code silently.
 # A checklist edit that moves a heading, or an index edit that adds a row of severity 7 or more, fails here until
 # the table follows.
 # Usage (from the repo root): bash scripts/tests/test-depth-scope.sh   (VERBOSE=1 lists every check)
@@ -130,6 +132,17 @@ oc = re.search(r"A change to on-chain program source selects at most (\d+) \((\d
 said = tuple(int(x) for x in oc.groups()) if oc else None
 want = (len(alone), len(keyed), len(every))
 say(said == want, "§4's on-chain bounds are the %d, %d and %d sections such changes can select" % want + ("" if oc else " (no sentence)") + ("" if not oc or said == want else " (it says %d, %d and %d)" % said))
+# bundled and minified files detect no domain, and the report and scope.md name what that left out
+s1, s8 = section(table, "1. Domains"), section(table, "8. What the selection")
+rule = re.search(r"(?m)^- Bundled or minified, for the Domain table below only: (.*)$", s1)
+rule = rule.group(1) if rule else ""
+for want in ("`*.min.js`", "`*.bundle.js`", "a line of 1,000 characters or more", "Such a match detects no domain; a match on a shorter line of the same file still does.",
+             "Gate markers, the markers of `known-vectors/INDEX.md` and §4's key row match in these files as in any other."):
+    say(want in rule, f"§1's bundled-file rule holds: {want}")
+say(re.search(r"(?m)^- Vendored: .*`dist/` or `build/`\.$", s1) is not None, "§1 counts dist/ and build/ as vendored")
+say("is not detected, and never silently: scope.md names it on a `not counted` line (§9) and the report on a line of its own (§8)" in s1, "§1 has scope.md and the report name a domain found only in bundled files")
+say("- **A domain §1 found only in bundled or minified files, or under `dist/` or `build/`:** one line, " in s8, "§8 gives the report's line for such a domain")
+say(re.search(r"(?m)^not counted: <domain>: <marker> only in <file>", table) is not None, "§9's scope.md has the 'not counted' line")
 for n in repo:
     say(n in idx and idx[n][1].startswith("always ("), f"§5's repository-level row {n:03d} is an always row of the index")
 PY

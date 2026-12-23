@@ -1448,7 +1448,7 @@ settings FAKE_AUDIT_OUT="$T/audit-clean.txt"
 r0=$(rows)
 run "$DEPS" "$WT" "${CANARIES[@]}" HTTPS_PROXY="$PROXY" -- cargo-audit --run audit_1 --manifest Cargo.lock
 check "cargo-audit: exit 0, and the last line names the output" sh -c "[ '$RC' = 0 ] && [ \"\$(sed -n '\$p' '$T/out')\" = '>> cargo-audit: no vulnerability found (exit 0): audit_1/deps/cargo-audit-1.txt' ]"
-check "cargo-audit: rustup's default, then cargo audit --color never" calls_are "rustup default|cargo audit --color never|"
+check "cargo-audit: rustup's default, cargo audit's version, then cargo audit --color never" calls_are "rustup default|cargo audit --version|cargo audit --color never|"
 check "... in a copy that holds the lockfile alone, outside the working directory" \
   sh -c "awk '/^== cargo audit/{on=1;next} /^== /{on=0} on' '$T/calls' > '$T/blk' && grep -qxF 'files: Cargo.lock ' '$T/blk' && grep -qxF 'cwd: $S/w' '$T/blk'"
 check "... with the proxy, a throwaway HOME, and no canary" \
@@ -1463,6 +1463,56 @@ run "$DEPS" "$WT" -- cargo-audit --run audit_1 --manifest Cargo.lock --no-fetch
 r1=$(rows)
 check "cargo-audit --no-fetch: --no-fetch --no-yanked, and nothing disclosed" \
   sh -c "[ '$RC' = 0 ] && grep -qx '== cargo audit --color never --no-fetch --no-yanked' '$T/calls' && [ '$r1' = '$r0' ]"
+check "... so no line about outside services, and cargo audit's version is not asked" \
+  sh -c "! grep -q '^>> outside services:' '$T/out' && ! grep -q '^== cargo audit --version' '$T/calls'"
+# What cargo audit's own output shows of the two requests, in one line on stdout and in the output: "nothing was
+# sent" only when its first line shows it is not quiet, the line it prints before the request is not there, and
+# its release is one whose source deps.sh's audit_sent names. The texts are cargo-audit's
+# (cargo-audit/src/auditor.rs).
+sent_line() { # sent_line <text>: the one outside-services line of the last run, on stdout and in the kept output
+  local kept
+  kept=$(sed -n 's/.*\(audit_1\/deps\/cargo-audit-[0-9]*[.]txt\)$/\1/p' "$T/out" "$T/err" | sed -n 1p)
+  [ -n "$kept" ] && [ "$(grep '^>> outside services:' "$T/out")" = ">> outside services: $1" ] &&
+    [ "$(grep '^>> outside services:' "$WT/$kept")" = ">> outside services: $1" ]
+}
+AUD_L='      Loaded 1422 security advisories (from /fake/cargo-home/advisory-db)'
+AUD_F='    Fetching advisory database from `https://github.com/RustSec/advisory-db.git`'
+AUD_U='    Updating crates.io index'
+AUD_S='    Scanning Cargo.lock for vulnerabilities (1 crate dependencies)'
+printf '%s\n' "$AUD_F" "$AUD_L" "$AUD_U" "$AUD_S" > "$T/audit-fetched.txt"
+printf '%s\n' "$AUD_L" "$AUD_S" > "$T/audit-loaded.txt"
+printf '%s\n' "$AUD_F" "$AUD_L" "$AUD_S" > "$T/audit-noindex.txt"
+printf '%s\n' "$AUD_F" "error: couldn't fetch advisory database: failed to connect to remote" > "$T/audit-nofetch.txt"
+printf '%s\n' '    Fetching advisory database from `https://mirror.invalid/advisory-db.git`' "$AUD_L" "$AUD_U" "$AUD_S" > "$T/audit-mirror.txt"
+printf '%s\n' 'Crate:     evil' "$AUD_L" > "$T/audit-quiet.txt"
+DB_GOT='github.com: cargo audit says it fetched the advisory database from there'
+DB_START='github.com: cargo audit says it started to fetch the advisory database, not that it finished, so the request may have been sent'
+DB_OTHER='github.com: unknown: cargo audit says it fetches the advisory database from another address, which its output names'
+DB_UNK='github.com: unknown whether cargo audit fetched the advisory database, so the request may have been sent'
+IX_START='crates.io: cargo audit says it started to update the index for its yanked check, and prints nothing for the names it asks, so they may have been sent'
+IX_UNK='crates.io: unknown whether cargo audit asked the index which releases were yanked, so the names may have been sent'
+db_none() { printf 'github.com: nothing was sent for the advisory database: cargo audit %s says so before it fetches one, and its output starts with the copy it loaded' "$1"; }
+ix_none() { printf 'crates.io: nothing was sent: cargo audit %s says so before it asks the index, and its output does not, so its config turned off the yanked check, the index update or the database fetch' "$1"; }
+ix_clone() { printf "crates.io: unknown: cargo audit %s shows no index update, but can clone the index's git copy without saying so" "$1"; }
+sent_case() { # sent_case <output> <cargo-audit version, or empty> <line>
+  settings FAKE_AUDIT_OUT="$T/audit-$1.txt" FAKE_AUDIT_VERSION="$2"
+  run "$DEPS" "$WT" -- cargo-audit --run audit_1 --manifest Cargo.lock
+  check "cargo-audit, its output as in audit-$1.txt, from ${2:-an unnamed version}: ${3%%:*} and crates.io as the output shows" sent_line "$3"
+}
+for v in 0.23.0 0.99.0 ""; do sent_case fetched "$v" "$DB_GOT; $IX_START"; done
+sent_case loaded 0.23.0 "$(db_none 0.23.0); $(ix_none 0.23.0)"
+sent_case loaded 0.22.1 "$(db_none 0.22.1); $(ix_none 0.22.1)"
+sent_case loaded 0.21.2 "$(db_none 0.21.2); $(ix_clone 0.21.2)"
+for v in 0.99.0 0.23.01 0.17.4 ""; do sent_case loaded "$v" "$DB_UNK; $IX_UNK"; done
+sent_case noindex 0.23.0 "$DB_GOT; $(ix_none 0.23.0)"
+sent_case mirror 0.23.0 "$DB_OTHER; $IX_START"
+sent_case quiet 0.23.0 "$DB_UNK; $IX_UNK"
+sent_case clean 0.23.0 "$DB_UNK; $IX_UNK"
+settings FAKE_AUDIT_OUT="$T/audit-nofetch.txt" FAKE_AUDIT_RC=1 FAKE_AUDIT_VERSION=0.23.0
+run "$DEPS" "$WT" -- cargo-audit --run audit_1 --manifest Cargo.lock
+check "cargo-audit whose fetch fails: exit 3, and the line says the requests may have been sent" sent_line "$DB_START; $IX_UNK"
+check "... with the blocker alone on stderr" sh -c "[ '$RC' = 3 ] && [ \"\$(wc -l < '$T/err' | tr -d ' ')\" = 1 ] && grep -q '^deps: blocker: cargo audit failed (exit 1): ' '$T/err'"
+settings FAKE_AUDIT_OUT="$T/audit-clean.txt"
 # cargo-audit reads the lockfile itself, so it gets the lockfile check too: when it asks a registry which
 # releases were yanked, a lockfile naming a registry other than crates.io stops the run in strict mode before
 # anything is sent; otherwise cargo audit runs without that check (--no-yanked), with a note, and crates.io gets
@@ -1480,6 +1530,7 @@ for lock in 'sparse+https://evil.invalid/' 'registry+https://evil.invalid/index'
   r1=$(rows)
   check "cargo-audit of that lockfile: exit 0, cargo audit runs with --no-yanked, a note says why, and only github.com is disclosed" \
     sh -c "[ '$RC' = 0 ] && grep -qx '== cargo audit --color never --no-yanked' '$T/calls' && grep -qxF '>> note: the lockfile names a registry other than crates.io ($lock), so cargo audit ran without its yanked check, which would ask that registry; strict mode stops here (Rule 11f)' '$T/out' && [ \$(( $r1 - $r0 )) = 1 ] && sed -n '\$p' '$DT' | grep -q '	github.com	'"
+  check "... and the line about outside services speaks of github.com alone" sent_line "$DB_UNK"
   check "... and the note is in its output too" \
     sh -c "grep -qxF '>> note: the lockfile names a registry other than crates.io ($lock), so cargo audit ran without its yanked check, which would ask that registry; strict mode stops here (Rule 11f)' \"$WT/\$(sed -n 's/^>> cargo-audit: .*: \\(audit_1\\/deps\\/cargo-audit-[0-9]*[.]txt\\)\$/\\1/p' '$T/out')\""
   for strict in "" 1; do
