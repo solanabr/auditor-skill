@@ -1000,10 +1000,10 @@ fn read(wt: &Path, store: &Store, pid: &str, action: &Action) -> Result<ExitCode
     let present = store.db == Db::Sqlite;
     match (action, present) {
         (Action::Warm, false) => print_json(&mem::WarmContext::default())?,
-        (Action::Warm, true) => print_json(&reading(store, || mem::warm(&open()?, pid))?)?,
+        (Action::Warm, true) => print_json(&reading(store, || mem::warm(&*open()?, pid))?)?,
         (Action::Regressions, false) => print_json(&mem::Regressions::default())?,
         (Action::Regressions, true) => {
-            print_json(&reading(store, || mem::regressions(&open()?, pid))?)?
+            print_json(&reading(store, || mem::regressions(&*open()?, pid))?)?
         }
         (Action::Check { .. }, false) => {
             out(r#"{"suppressed":false,"store":"absent"}"#)?;
@@ -1020,7 +1020,7 @@ fn read(wt: &Path, store: &Store, pid: &str, action: &Action) -> Result<ExitCode
             let read = |file: &str| guard_text(wt, file);
             let result = reading(store, || {
                 mem::check(
-                    &open()?,
+                    &*open()?,
                     pid,
                     signature,
                     commit.as_deref(),
