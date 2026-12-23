@@ -546,12 +546,16 @@ check "default: config in the large tree is noted" noted "$(n_other src/.claude/
 nb=$(cd "$B" && find . -name .git -type d -prune -o -print | wc -l | tr -d ' ')
 run "$B" AUDITOR_STRICT=1 "AUDITOR_PREFLIGHT_MAX_ENTRIES=$((nb - 1))"
 check "strict: ... and the limit is checked first" capped "$((nb - 1))"
-# The walk visits src/ before src/module-019/zz: a limit that stops it in between notes the first and not the second.
-k=$( (cd "$B" && find ./. \( -name .git -type d -prune \) -o -print) | sed -n '/\/src\/\.claude\/agents$/=')
+# A limit that stops the walk between the two notes the first and not the second. Which comes first is the filesystem's
+# order of src/'s entries, so it is read from the walk.
+(cd "$B" && find ./. \( -name .git -type d -prune \) -o -print) >"$T/order"
+seen=src/.claude/agents past=src/module-019/zz/zz/.claude/agents
+k=$(grep -nFx "././$seen" "$T/order" | cut -d: -f1) k2=$(grep -nFx "././$past" "$T/order" | cut -d: -f1)
+if [ "$k2" -lt "$k" ]; then k=$k2 seen=$past past=src/.claude/agents; fi
 run "$B" "AUDITOR_PREFLIGHT_MAX_ENTRIES=$k"
 check "default: a walk stopped at the limit notes what it saw up to there, and the stop" \
-  noted "$(n_cap "$k")" "$(n_other src/.claude/agents)"
-check "... and nothing past it" hasnt 'src/module-019/zz/zz/.claude/agents'
+  noted "$(n_cap "$k")" "$(n_other "$seen")"
+check "... and nothing past it" hasnt "($past)"
 rm -rf "$B/src/module-019/zz" "$B/src/.claude"
 # Where SIGPIPE is ignored, as on GitHub's runners, a closed pipe does not stop find. A find whose walk of the tree never
 # ends, and which goes on past its failed writes as find does, stands in for one walking an enormous tree; every other

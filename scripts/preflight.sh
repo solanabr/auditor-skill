@@ -567,7 +567,8 @@ g1() {
 # outside printable ASCII, or that is a symbolic link, as "././<path below <directory>>". Over the limit only the first
 # <limit> entries count, and the walk is stopped by its process IDs: a closed pipe stops find only where SIGPIPE keeps its
 # default action, and on GitHub's runners it is ignored. There GNU tr also reports the closed pipe ("write error: Broken
-# pipe") when head stops reading, so the swap's stderr goes to /dev/null.
+# pipe") when head stops reading, and bash's printf reports it when the swap is stopped before the status is written, so
+# the stderr of both goes to /dev/null.
 walk() {
   local dir=$1 lim=$2 r sub swap
   WALK_N='' WALK_ST='' WALK_CUT=0 WALK_R=()
@@ -577,7 +578,7 @@ walk() {
             w=$!
             trap 'kill "$w" 2>/dev/null' TERM
             wait "$w"
-            printf 'S%s\0' "$?")
+            printf 'S%s\0' "$?" 2>/dev/null)
   sub=$!
   exec 4< <(exec tr '\0\n' '\n\0' <&3 2>/dev/null)
   swap=$!
