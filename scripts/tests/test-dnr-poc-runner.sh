@@ -219,7 +219,7 @@ PY
 # Cargo.lock when the crate has none (SHIM_LOCK adds name@version@path|<git source>
 # entries), prints SHIM_JSON_PAD other artifacts, the shared_test_utils lib of the
 # crate's own shared-test-utils/ (SHIM_STU_BUILD=elsewhere: of another copy; =none: no
-# such lib), then the stand-in test binary $T/shim/bin/<test> (none for
+# such lib), then the stand-in test binary $T/shim/deps/<test> (none for
 # SHIM_FAIL=no-exe:<test>). SHIM_FAIL makes one step fail (build-sbf, update, metadata,
 # fetch, install-only) with cargo's own exit code, 101.
 # SHIM_WS_ROOT sets the workspace root `metadata` reports.
@@ -229,7 +229,10 @@ PY
 # dir>/debug/deps/ is that file with @ROOT@ standing for the crate; with
 # SHIM_SBF_DEPINFO=<file>, `build-sbf` puts that file in <target
 # dir>/sbpf-solana-solana/release/deps/ as the arm's dep-info (named SHIM_SBF_DEPINFO_AS,
-# <crate>.d by default). SHIM_TARGET=<kind> gives the root package another target, of
+# <crate>.d by default); without it the arm's dep-info names no file, and with =none the
+# build leaves none. SHIM_BUILD_DIR=<dir> stands for a build-dir in cargo's own config:
+# `metadata` reports it and `build-sbf` puts the dep-info there, where cargo 1.100 does
+# (release/build/<package>/<hash>/out/). SHIM_TARGET=<kind> gives the root package another target, of
 # that kind, named poc_shim_extra (src/extra.rs); SHIM_MEMBER_KIND=<kind> makes
 # shared-test-utils' library that kind.
 #
@@ -259,7 +262,7 @@ PY
 # arguments>"), then reads $T/shim/settings.env, where shim_settings puts the settings
 # for such runs. SHIM_WALLET_COPY=<prefix> has each test binary copy the Solana keypair
 # in its HOME to <prefix>.<test>.
-mkdir -p "$T/shim/bin"
+mkdir -p "$T/shim/deps"
 cat > "$T/shim/cargo" <<'SH'
 #!/bin/sh
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -302,9 +305,10 @@ case "${1:-}" in
   fetch) python3 -I "$here/build.py" "$(dirname "$manifest")" --lock-only || exit 101; echo "[shim cargo $*]"; exit 0 ;;
   build-sbf)
     printf '\177ELFmodel-%s' "$features" > "$out/${SHIM_CRATE:-poc_shim}.so"
-    if [ -n "${SHIM_SBF_DEPINFO:-}" ]; then
+    if [ "${SHIM_SBF_DEPINFO:-}" != none ]; then
       d="${CARGO_TARGET_DIR:-${CARGO_BUILD_TARGET_DIR:-${SHIM_TARGET_DIR:-$(dirname "$manifest")/target}}}/sbpf-solana-solana/release/deps"
-      mkdir -p "$d" && cp "$SHIM_SBF_DEPINFO" "$d/${SHIM_SBF_DEPINFO_AS:-${SHIM_CRATE:-poc_shim}.d}"
+      if [ -n "${SHIM_BUILD_DIR:-}" ]; then d="$SHIM_BUILD_DIR/sbpf-solana-solana/release/build/${SHIM_CRATE:-poc_shim}/0123456789abcdef/out"; fi
+      mkdir -p "$d" && cat "${SHIM_SBF_DEPINFO:-$here/deps/exploit.d}" > "$d/${SHIM_SBF_DEPINFO_AS:-${SHIM_CRATE:-poc_shim}.d}"
     fi
     echo "[shim cargo build-sbf $features]"; exit 0 ;;
   test) case " $* " in *" --no-run "*) exec python3 -I "$here/build.py" "$(dirname "$manifest")" "$@" ;; esac ;;
@@ -363,7 +367,7 @@ for top in tops:
 # SHIM_TARGET_DIR, which stands for a target-dir set in cargo's own config.
 target = os.environ.get("CARGO_TARGET_DIR") or os.environ.get("CARGO_BUILD_TARGET_DIR") or os.environ.get("SHIM_TARGET_DIR") or os.path.join(root, "target")
 print(json.dumps({"packages": packages, "workspace_members": [p["id"] for p in packages], "workspace_root": os.environ.get("SHIM_WS_ROOT") or root,
-                  "target_directory": target, "version": 1}))
+                  "target_directory": target, "build_directory": os.environ.get("SHIM_BUILD_DIR") or target, "version": 1}))
 PY
 cat > "$T/shim/build.py" <<'PY'
 import json, os, sys
@@ -415,7 +419,7 @@ if stu_build != "none":
     stu_root = os.path.join(root, "shared-test-utils") if stu_build == "copy" else "/elsewhere/shared-test-utils"
     print(json.dumps({"reason": "compiler-artifact", "package_id": "path+file://%s#shared-test-utils@0.1.0" % stu_root, "manifest_path": os.path.join(stu_root, "Cargo.toml"),
                       "target": {"kind": ["lib"], "crate_types": ["lib"], "name": "shared_test_utils", "src_path": os.path.join(stu_root, "src", "lib.rs")},
-                      "profile": {"test": False}, "features": [], "filenames": ["/target/debug/deps/libshared_test_utils-shim.rlib"], "executable": None, "fresh": False}))
+                      "profile": {"test": False}, "features": [], "filenames": [os.path.join(os.path.dirname(os.path.abspath(__file__)), "deps", "libshared_test_utils-shim.rlib")], "executable": None, "fresh": False}))
 if os.environ.get("SHIM_UNIT"):
     arm, package, name, kinds, src = os.environ["SHIM_UNIT"].split("|")
     if arm in args:
@@ -425,13 +429,13 @@ if os.environ.get("SHIM_UNIT"):
                           "profile": {"test": False}, "features": [], "filenames": [os.path.join(root, "target", "debug", "deps", "lib%s-shim.rlib" % name)],
                           "executable": None, "fresh": False}))
 if fail != "no-exe:" + test:
-    exe = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin", test)
+    exe = os.path.join(os.path.dirname(os.path.abspath(__file__)), "deps", test)
     print(json.dumps({"reason": "compiler-artifact", "package_id": "path+file://%s#poc_shim@0.1.0" % root, "manifest_path": os.path.join(root, "Cargo.toml"),
                       "target": {"kind": ["test"], "crate_types": ["bin"], "name": test, "src_path": os.path.join(root, "tests", test + ".rs")},
                       "profile": {"test": True}, "features": [], "filenames": [exe], "executable": exe, "fresh": fresh}))
 print(json.dumps({"reason": "build-finished", "success": True}))
 PY
-cat > "$T/shim/bin/exploit" <<'SH'
+cat > "$T/shim/deps/exploit" <<'SH'
 #!/bin/sh
 t="$(basename "$0")"
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -475,9 +479,11 @@ done
 case " ${SHIM_FAIL:-} " in *" $t "*) echo "[shim test $t fails]"; exit 101 ;; esac
 echo "[shim test $t]"; exit 0
 SH
-cp "$T/shim/bin/exploit" "$T/shim/bin/fixed_blocked"
-chmod +x "$T/shim/cargo" "$T/shim/bin/exploit" "$T/shim/bin/fixed_blocked"
+cp "$T/shim/deps/exploit" "$T/shim/deps/fixed_blocked"
+chmod +x "$T/shim/cargo" "$T/shim/deps/exploit" "$T/shim/deps/fixed_blocked"
 printf '#!/bin/sh\nexit 0\n' > "$T/shim/cargo-build-sbf"; chmod +x "$T/shim/cargo-build-sbf"
+# The dep-info beside each stand-in output, as rustc leaves one; these name no file.
+for unit in exploit fixed_blocked shared_test_utils-shim; do printf '# no file\n' > "$T/shim/deps/$unit.d"; done
 
 # PATHs with the tools run.sh needs but NO cargo, and with the cargo shim but no python3.
 mkdir -p "$T/nocargo" "$T/nopython"
@@ -721,7 +727,7 @@ fi
 # directory (macOS keeps DYLD_* away from a /bin/sh stand-in, so there only the real
 # binaries below can show the library path).
 bd="$(build_dir)"
-if awk -F'\t' -v d="$bd" -v lib="$T/shim/bin:" -v linux="$( [ "$(uname -s)" = Darwin ] && echo 0 || echo 1)" \
+if awk -F'\t' -v d="$bd" -v lib="$T/shim/deps:" -v linux="$( [ "$(uname -s)" = Darwin ] && echo 0 || echo 1)" \
      '{ n++ } $2 != d { bad = 1 } linux == 1 && index($3, lib) != 1 { bad = 1 } END { exit bad || n != 2 }' "$T/calls.env"; then
   ok "each test binary runs from the package root with CARGO_MANIFEST_DIR and the dynamic library path set as cargo sets them"
 else
@@ -868,9 +874,9 @@ code="$(gate "$T/inc" "$NATIVE" SHIM_MARKERS="$EV exploit:spoil $FR" SHIM_SPOIL=
   && ! awk -F'\t' '$6 ~ /^testbin fixed_blocked/ { f = 1 } END { exit !f }' "$T/calls" && ! grep -q '^OK' "$T/out" \
   && ok "the fixed arm's built bytes, rewritten in the scratch copy by the vulnerable arm's test -> exit 3, the fixed test never runs" \
   || { bad "the fixed arm's kept bytes rewritten: exit $code"; cat "$T/out" >&2; }
-cp -p "$T/shim/bin/fixed_blocked" "$T/fixed_blocked.kept"
-code="$(gate "$T/inc" "$NATIVE" "$VULN" "$FIX" SHIM_MARKERS="$EV exploit:spoil $FR" SHIM_SPOIL="$T/shim/bin/fixed_blocked")"
-cp -p "$T/fixed_blocked.kept" "$T/shim/bin/fixed_blocked"
+cp -p "$T/shim/deps/fixed_blocked" "$T/fixed_blocked.kept"
+code="$(gate "$T/inc" "$NATIVE" "$VULN" "$FIX" SHIM_MARKERS="$EV exploit:spoil $FR" SHIM_SPOIL="$T/shim/deps/fixed_blocked")"
+cp -p "$T/fixed_blocked.kept" "$T/shim/deps/fixed_blocked"
 [ "$code" = 3 ] && grep -q "^\[PoC-ATTEMPTED\] blocker: the fixed arm's test binary .* changed between its build and its run" "$T/out" && one_blocker \
   && ! awk -F'\t' '$6 ~ /^testbin fixed_blocked/ { f = 1 } END { exit !f }' "$T/calls" && ! grep -q "^$LEG3" "$T/out" \
   && ok "the fixed arm's test binary, rewritten by the vulnerable arm's test -> exit 3, it never runs" \
@@ -1007,6 +1013,32 @@ want_nr="vault 0.2.0 (path), helper 1.0.0 (git+https://example.invalid/helper.gi
 [ "$rc" = 0 ] && [ "$out" = "$want_nr" ] \
   && ok "the non-registry line names every outside file the crate's own units read (any kind, absolute or relative, the SBF build's too) and another registry's crates" \
   || { bad "harness nonregistry on the crate's own dep-info: $rc"; printf 'got:  %s\nwant: %s\n' "$out" "$want_nr" >&2; }
+# The same units where cargo 1.100 puts them, build/<package>/<hash>/out/, name the same files; and a unit of
+# the crate whose dep-info is not there stops the run, since nothing says what its build read.
+python3 -I - "$NR-build.json" "$T/nr-cache-1100/debug/build" "$NR-build-1100.json" <<'PY'
+import json, os, shutil, sys
+old, build, new = sys.argv[1:]
+with open(old) as f, open(new, "w") as g:
+    for unit, line in zip([1, 0, 2, 3], f):  # the test's directory sorts before the library's, as its name does in deps/
+        msg = json.loads(line)
+        out = os.path.join(build, os.path.basename(os.path.dirname(msg["manifest_path"])), "%016x" % unit, "out")
+        os.makedirs(out)
+        deps, first = os.path.split(msg["filenames"][0])
+        stem = first.split(".")[0]
+        stem = stem[3:] if stem.startswith("lib") else stem
+        shutil.copyfile(os.path.join(deps, stem + ".d"), os.path.join(out, stem + ".d"))
+        msg["filenames"] = [os.path.join(out, os.path.basename(p)) for p in msg["filenames"]]
+        msg["executable"] = msg["executable"] and os.path.join(out, os.path.basename(msg["executable"]))
+        g.write(json.dumps(msg) + "\n")
+PY
+out="$(env -i PATH="$PATH" CARGO_HOME="$NCH" python3 -I "$T/harness-nr.py" nonregistry "$NR" "$NR/Cargo.lock" "$NR-meta.json" "$NR-build-1100.json" "$T/nr-sbf.d")"; rc=$?
+[ "$rc" = 0 ] && [ "$out" = "$want_nr" ] \
+  && ok "the non-registry line names the same files from cargo 1.100's build directory (build/<package>/<hash>/out/)" \
+  || { bad "harness nonregistry on cargo 1.100's layout: $rc"; printf 'got:  %s\nwant: %s\n' "$out" "$want_nr" >&2; }
+rm -f "$T"/nr-cache-1100/debug/build/*/*/out/exploit-0a1b.d
+out="$(env -i PATH="$PATH" CARGO_HOME="$NCH" python3 -I "$T/harness-nr.py" nonregistry "$NR" "$NR/Cargo.lock" "$NR-meta.json" "$NR-build-1100.json" "$T/nr-sbf.d")"; rc=$?
+[ "$rc" = 3 ] && [ "${out#cargo built the test target exploit of the crate, and run.sh finds no dep-info (.d) file beside its output}" != "$out" ] \
+  && ok "a unit of the crate with no dep-info beside its output -> exit 3, named" || bad "harness nonregistry without a unit's dep-info: $rc '$out'"
 # The same through run.sh, before the final line: the library's dep-info in a build (prebuilt bytes), and an
 # arm's SBF build in a model run.
 DI="$T/di-outside"; mkdir -p "$DI"
@@ -1020,6 +1052,13 @@ line="$(grep -n -m 1 '^   non-registry code: ' "$T/out")"; okline="$(grep -n -m 
 code="$(gate "$T/di" "$NATIVE" SHIM_SBF_DEPINFO="$T/di-sbf.d")"
 [ "$code" = 0 ] && grep -qxF "   non-registry code: $DI/sbf-only.rs (compiled in)" "$T/out" && grep -q '^OK: exploit reproduces' "$T/out" \
   && ok "a module only the SBF build compiles is named on the non-registry line of a model run" || { bad "the SBF build's dep-info: exit $code"; cat "$T/out" >&2; }
+code="$(gate "$T/di" "$NATIVE" SHIM_BUILD_DIR="$T/di-build" SHIM_SBF_DEPINFO="$T/di-sbf.d")"
+[ "$code" = 0 ] && grep -qxF "   non-registry code: $DI/sbf-only.rs (compiled in)" "$T/out" && grep -q '^OK: exploit reproduces' "$T/out" \
+  && ok "the SBF build's dep-info is read in cargo 1.100's layout too, in the build-dir cargo metadata names" || { bad "the SBF build's dep-info in a build-dir: exit $code"; cat "$T/out" >&2; }
+code="$(gate "$T/di" "$NATIVE" SHIM_SBF_DEPINFO=none)"
+[ "$code" = 3 ] && grep -qF "[PoC-ATTEMPTED] blocker: could not read the dep-info the vulnerable arm's SBF build wrote under " "$T/out" && one_blocker \
+  && ! awk -F'\t' '$6 ~ /^testbin / { f = 1 } END { exit !f }' "$T/calls" \
+  && ok "an SBF build that leaves no dep-info of the crate -> exit 3, no test runs" || { bad "an SBF build without dep-info: exit $code"; cat "$T/out" >&2; }
 # A member the crate's library depends on for the SBF target alone is compiled by that build only: the
 # dep-info this run's build wrote for it there is read, and an older one of a crate of the same name, left in
 # a shared build cache, is not.
@@ -4352,6 +4391,8 @@ case "$features" in
   *) b="${SBF_FIXED:-reject:MissingRequiredSignature}" ;;
 esac
 printf '\177ELF%s' "$b" > "$out/poc_e2e.so"
+d="${CARGO_TARGET_DIR:-${out%/deploy}}/sbpf-solana-solana/release/deps"  # the dep-info of a build that names no file
+mkdir -p "$d" && printf '# no file\n' > "$d/poc_e2e.d"
 SH
   chmod +x "$T/sbf/cargo-build-sbf"
   e2e_model() {  # e2e_model <crate> [VAR=val ...] -> exit code, real cargo, each arm built by the stand-in
@@ -4659,6 +4700,8 @@ for a in "$@"; do
 done
 case "$features" in vulnerable) b=takeover ;; *) b=reject:MissingRequiredSignature ;; esac
 printf '\177ELF%s' "$b" > "$out/poc_e2e.so"
+d="${CARGO_TARGET_DIR:-${out%/deploy}}/sbpf-solana-solana/release/build/poc_e2e/0123456789abcdef/out"  # where cargo 1.100 puts it
+mkdir -p "$d" && printf '# no file\n' > "$d/poc_e2e.d"
 SH
   sed "s#@LOG@#'$T/sbf-env.env'#" "$T/sbf-env/cargo-build-sbf" > "$T/sbf-env/cargo-build-sbf.new" && mv "$T/sbf-env/cargo-build-sbf.new" "$T/sbf-env/cargo-build-sbf"
   chmod +x "$T/sbf-env/cargo-build-sbf"

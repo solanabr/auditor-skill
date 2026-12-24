@@ -179,7 +179,7 @@
 #     also as a cdylib): a bin, example or bench target, a dylib or a staticlib, and a
 #     cdylib of another member stop the run, in either mode, since cargo builds a bin
 #     with every integration test, and places a bin, a dylib or a staticlib outside the
-#     deps directory whose dep-info run.sh reads (below).
+#     directories whose dep-info run.sh reads (below).
 #     The crate's own Rust code is read as well, every .rs file in it and each
 #     target's source, comments and literals aside: a crate-level #![feature(...)],
 #     with which a nightly or platform-tools rustc lets the source pick linker
@@ -926,8 +926,8 @@ fi
 # again before it runs. `harness settle`: an arm's verdict from its markers.
 # `harness nonregistry`: the code from outside the crate and crates.io, from Cargo.lock
 # and from the dep-info of the crate's own units, after the check of the files of the
-# crate they list (exit 3 and the reason). `harness sbfdeps`: copies the dep-info an
-# arm's SBF build wrote for those units. `harness stucopy`:
+# crate they list (exit 3 and the reason, also when a unit left none). `harness sbfdeps`:
+# copies the dep-info an arm's SBF build wrote for those units (exit 3 when it wrote none). `harness stucopy`:
 # whether the crate's shared-test-utils/src/lib.rs is the installation's (same, differs or
 # missing), after the checks of the harness copy (exit 3 and the reason). python3 runs
 # isolated (-I): `python3 -c` would otherwise import modules such as hashlib.py from
@@ -1375,14 +1375,22 @@ def settle(directory, arm, status, prebuilt, placed_so, placed):
     say("pass", *shown[0])
 
 
-# An output in a deps directory and the dep-info (.d) file rustc writes beside it: deps/lib<crate><extra>
-# with .rlib, .rmeta, .so, .dylib or .a, and the executable deps/<crate><extra>, have deps/<crate><extra>.d.
+# A build output and the dep-info (.d) file rustc writes beside it: lib<crate><extra> with .rlib, .rmeta,
+# .so, .dylib or .a, and the executable <crate><extra>, have <crate><extra>.d. cargo keeps both in deps/ up
+# to 1.99, and in build/<package>/<hash>/out/, a directory for each unit, from 1.100.
 LIB_OUTPUT = re.compile(r"^lib(.+)\.(?:rlib|rmeta|so|dylib|a)$")
+
+
+def unit_dir(folder):
+    # Whether <folder> is a directory cargo has rustc write into, in either layout.
+    if os.path.basename(folder) == "out":
+        return os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(folder)))) == "build"
+    return os.path.basename(folder) == "deps"
 
 
 def depfile_of(name):
     folder, base = os.path.split(name)
-    if os.path.basename(folder) != "deps":
+    if not unit_dir(folder):
         return ""
     m = LIB_OUTPUT.match(base)
     if m:
@@ -1416,7 +1424,8 @@ def nonregistry(root, lock, meta_path, inputs):
     # workspace whose source sits outside the crate (a `[lib] path`); and every file from outside the
     # crate that a unit of that workspace compiled or read, of any kind (a #[path] module, an include!,
     # include_str! or include_bytes!), from the dep-info files of those units. <inputs> are the JSON
-    # outputs of the test builds and the dep-info files of the SBF builds.
+    # outputs of the test builds and the dep-info files of the SBF builds. A unit of that workspace with no
+    # dep-info file beside its outputs stops the run (exit 3): nothing says what its build read.
     root = os.path.realpath(root)
     members, manifests, paths, found, package = set(), set(), {}, [], None
     out, seen = [], set()
@@ -1465,9 +1474,11 @@ def nonregistry(root, lock, meta_path, inputs):
             src = target.get("src_path")
             if src and outside(src):
                 note("%s (path %s)" % (target.get("name", "?"), src))
-            for name in (msg.get("filenames") or []) + [msg.get("executable") or ""]:
-                if depfile_of(name):
-                    depfiles.append(depfile_of(name))
+            names = [name for name in (msg.get("filenames") or []) + [msg.get("executable") or ""] if name]
+            beside = [d for d in map(depfile_of, names) if d and os.path.isfile(d)]
+            if not beside:
+                refuse("cargo built the %s target %s of the crate, and run.sh finds no dep-info (.d) file beside its output (%s), so it cannot tell which files that build compiled in: a cargo that keeps its build files in another place than the ones run.sh knows (up to 1.99, and 1.100), or a dep-info file removed since." % ("/".join(target.get("kind") or []) or "?", target.get("name", "?"), names[0] if names else "none named"))
+            depfiles.extend(beside)
     with open(lock, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
@@ -1511,24 +1522,37 @@ def nonregistry(root, lock, meta_path, inputs):
 
 def sbfdeps(meta_path, stamp, dest, prefix, target):
     # The dep-info (.d) files an arm SBF build wrote for the units of the crate own workspace, copied to
-    # <dest>/<prefix>-<n>.d for nonregistry: those in <target>/<triple>/release/deps/ named after a target
-    # of a member (its crate name, alone or with - and a hash) and written since <stamp> was, in whole
-    # seconds. A build cache can hold older ones of another crate of the same name.
+    # <dest>/<prefix>-<n>.d for nonregistry: those in <target>/<triple>/release/deps/ (cargo up to 1.99, the
+    # one in the platform-tools included) or <target>/<triple>/release/build/<package>/<hash>/out/ (cargo
+    # 1.100) named after a target of a member (its crate name, alone or with - and a hash) and written since
+    # <stamp> was, in whole seconds. A build cache can hold older ones of another crate of the same name.
+    # cargo rebuilds the crate library in every arm, so a build that left none is refused (exit 3). A
+    # build-dir set in the cargo config is read as well as the target directory: cargo metadata names it,
+    # and the platform-tools cargo may not know the key.
     with open(meta_path, encoding="utf-8") as f:
-        names = set(t.get("name", "").replace("-", "_") for p in json.load(f).get("packages", []) for t in p.get("targets", []))
-    since, n = int(os.stat(stamp).st_mtime), 0
-    for triple in sorted(os.listdir(target)):
-        deps = os.path.join(target, triple, "release", "deps")
-        if not os.path.isdir(deps):
-            continue
-        for name in sorted(os.listdir(deps)):
+        meta = json.load(f)
+    names = set(t.get("name", "").replace("-", "_") for p in meta.get("packages", []) for t in p.get("targets", []))
+    since, n, folders = int(os.stat(stamp).st_mtime), 0, []
+    for base in sorted(set((target, meta.get("build_directory") or target))):
+        for triple in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+            release = os.path.join(base, triple, "release")
+            folders.append(os.path.join(release, "deps"))
+            for top, dirs, files in os.walk(os.path.join(release, "build")):
+                dirs.sort()
+                if unit_dir(top):
+                    folders.append(top)
+                    dirs[:] = []
+    for folder in folders:
+        for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
             stem, dash, tail = name[:-2].rpartition("-")
             if not name.endswith(".d") or not (name[:-2] in names or (stem in names and re.match(r"^[0-9a-f]+$", tail))):
                 continue
-            path = os.path.join(deps, name)
+            path = os.path.join(folder, name)
             if int(os.stat(path).st_mtime) >= since:
                 n += 1
                 shutil.copyfile(path, os.path.join(dest, "%s-%d.d" % (prefix, n)))
+    if not n:
+        refuse("no dep-info (.d) file of the crate written by this build")
     print(n)
 
 
