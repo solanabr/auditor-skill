@@ -28,7 +28,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 3: Check for replay protection**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "timestamp\|replay\|idempotency\|already.*processed" . | grep -i webhook
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "timestamp|replay|idempotency|already.*processed" . | grep -i webhook
 ```
 - ✅ PASS: Webhooks check timestamp freshness and/or idempotency key
 - ❌ FAIL: Same webhook can be replayed

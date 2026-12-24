@@ -28,7 +28,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 3: Check wallet address authentication**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "walletAddress|wallet.*verified|auth.*middleware\|verifySignature" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "walletAddress|wallet.*verified|auth.*middleware|verifySignature" .
 ```
 - ✅ PASS: Wallet address comes from verified signature, NOT from request body
 - ❌ FAIL: Backend trusts `req.body.walletAddress` without signature verification
@@ -44,7 +44,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 ```
 # Can user A's wallet access user B's fund data by knowing the fund address?
 # Each data endpoint should filter by the authenticated wallet
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -B5 "find(" . | grep -iE "walletAddress\|manager\|investor"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -B5 "find(" . | grep -iE "walletAddress|manager|investor"
 ```
 - ✅ PASS: All queries include the authenticated wallet as a filter condition
 - ❌ FAIL: Queries filter only by the resource ID (any authenticated user can access any resource)

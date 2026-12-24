@@ -36,7 +36,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 4: Check for Solana wallet auth pattern**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.tsx" -iE "useWallet|wallet.*sign\|signMessage" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.tsx" -iE "useWallet|wallet.*sign|signMessage" .
 ```
 - ✅ PASS: Authentication via wallet signature (no persistent tokens to steal)
 - ⚠️ PARTIAL: Wallet auth but sessions cached in localStorage

@@ -22,14 +22,14 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 ```
 # For each endpoint that takes an ID:
 # Does it verify the authenticated user owns/has access to that resource?
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "router\.\(get\|post\|put\|delete\)" . | grep -iE "walletAddress.*===\|owner.*===\|authorize\|belongs"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A10 "router\.\(get\|post\|put\|delete\)" . | grep -iE "walletAddress.*===|owner.*===|authorize|belongs"
 ```
 - ✅ PASS: Every endpoint verifies authenticated user has access to the requested resource
 - ❌ FAIL: Endpoints return data based solely on provided ID (IDOR)
 
 **Step 3: Check for admin endpoint protection**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "admin|manager|owner" . | grep -iE "require\|check\|verify"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "admin|manager|owner" . | grep -iE "require|check|verify"
 ```
 - ✅ PASS: Admin actions require admin role verification
 - ❌ FAIL: No role-based access control (anyone can call admin endpoints)
@@ -37,7 +37,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 **Step 4: Check for wallet ownership verification**
 ```
 # Can any wallet claim to be an admin/manager?
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "walletAddress\|managerAddress\|fundManager" . | grep -iE "verify\|sign\|signature"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "walletAddress\|managerAddress\|fundManager" . | grep -iE "verify|sign|signature"
 ```
 - ✅ PASS: Wallet address verified by signature check (can't impersonate)
 - ❌ FAIL: Wallet address taken from request body without signature verification

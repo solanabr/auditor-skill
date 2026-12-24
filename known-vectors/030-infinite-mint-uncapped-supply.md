@@ -37,14 +37,14 @@ grep -rn --include="*.rs" -B10 "mint_to\|MintTo" programs/*/src/instructions/
 
 **Step 4: Check for supply cap or max mint per tx**
 ```
-grep -rn --include="*.rs" -iE "max_supply\|supply_cap\|max_mint\|MAX_SUPPLY" programs/
+grep -rn --include="*.rs" -iE "max_supply|supply_cap|max_mint|MAX_SUPPLY" programs/
 ```
 - ✅ PASS: Supply cap exists OR minting is strictly proportional to deposits (self-limiting)
 - ❌ FAIL: No supply limit AND mint amount can be manipulated
 
 **Step 5: Verify mint event emission**
 ```
-grep -rn --include="*.rs" "emit!" programs/*/src/instructions/ | grep -iE "mint\|share\|deposit"
+grep -rn --include="*.rs" "emit!" programs/*/src/instructions/ | grep -iE "mint|share|deposit"
 ```
 - ✅ PASS: Every mint emits an event (off-chain monitoring can detect anomalies)
 - ⚠️ PARTIAL: Mint works but no event emitted (silent — hard to detect abuse)

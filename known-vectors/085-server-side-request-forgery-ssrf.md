@@ -14,13 +14,13 @@ Server fetches user-provided URL → attacker provides `http://169.254.169.254/l
 
 **Step 1: Find all server-side URL fetching**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "fetch\(|axios\.\|http\.get\|https\.get\|request\(" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "fetch\(|axios\.|http\.get|https\.get|request\(" .
 ```
 - Record: Every place the backend makes HTTP requests
 
 **Step 2: Check if any fetch URL is user-controlled**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -B3 "fetch\(|axios\." . | grep -iE "req\.\|body\.\|query\.\|params\."
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -B3 -E "fetch\(|axios\." . | grep -iE "req\.|body\.|query\.|params\."
 ```
 - ✅ PASS: All fetch URLs are hardcoded or from trusted configuration
 - ❌ FAIL: User input used as fetch URL or URL component
@@ -35,7 +35,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 4: Check for internal IP blocking**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "127\.0\.0\|localhost|169\.254\|10\.\|192\.168\|0\.0\.0\.0|::1|internal" . | grep -iE "block\|deny\|reject\|forbidden"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "127\.0\.0|localhost|169\.254|10\.|192\.168|0\.0\.0\.0|::1|internal" . | grep -iE "block|deny|reject|forbidden"
 ```
 - ✅ PASS: Internal/private IPs explicitly blocked in URL validation
 - ❌ FAIL: No check for internal IPs (allows access to cloud metadata, internal services)

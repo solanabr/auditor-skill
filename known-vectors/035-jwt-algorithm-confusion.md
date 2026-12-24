@@ -21,14 +21,14 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 2: Check algorithm is explicitly specified on verify**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A5 "jwt.verify\|jwtVerify\|verify(" . | grep -iE "algorithm\|alg"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A5 "jwt.verify\|jwtVerify\|verify(" . | grep -iE "algorithm|alg"
 ```
 - ✅ PASS: `jwt.verify(token, secret, { algorithms: ['HS256'] })` — explicit algorithm whitelist
 - ❌ FAIL: `jwt.verify(token, secret)` without algorithms option (accepts any alg)
 
 **Step 3: Check for "none" algorithm acceptance**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "algorithms.*none\|alg.*none" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "algorithms.*none|alg.*none" .
 ```
 - ✅ PASS: Zero results, and algorithms whitelist doesn't include "none"
 - ❌ FAIL: "none" algorithm accepted

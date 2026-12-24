@@ -35,7 +35,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 4: Check for JavaScript frame-busting (defense in depth)**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" -iE "self.*top\|top.*self\|frameElement\|window\.top" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" -iE "self.*top|top.*self|frameElement|window\.top" .
 ```
 - ✅ PASS: JavaScript frame-busting as additional layer (not relied upon alone)
 - ⚠️ PARTIAL: Only JS frame-busting (bypassable without HTTP headers)

@@ -28,7 +28,7 @@ grep -rn --include="*.rs" "freeze_authority\|FreezeAccount" programs/
 
 **Step 3: Check for emergency withdrawal path if frozen**
 ```
-grep -rn --include="*.rs" -iE "emergency\|rescue\|recover\|frozen" programs/
+grep -rn --include="*.rs" -iE "emergency|rescue|recover|frozen" programs/
 ```
 - ✅ PASS: Emergency mechanism exists to handle frozen accounts (e.g., skip frozen position in NAV)
 - ❌ FAIL: Frozen token account blocks all operations with no recovery path

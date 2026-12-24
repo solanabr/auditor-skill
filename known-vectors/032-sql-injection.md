@@ -36,7 +36,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 4: Check ORM usage safety**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "\.raw\(|\.rawQuery\(" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -E "\.raw\(|\.rawQuery\(" .
 ```
 - ✅ PASS: No raw queries, or raw queries use parameterized placeholders
 - ❌ FAIL: Raw SQL with user input interpolation

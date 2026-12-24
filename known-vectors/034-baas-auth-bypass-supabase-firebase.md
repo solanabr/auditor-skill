@@ -42,7 +42,7 @@ grep -rn "CREATE POLICY" . --include="*.sql" | grep -oE "(SELECT|INSERT|UPDATE|D
 
 **Step 5: Check for service_role key in frontend**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.tsx" -iE "service.role\|SERVICE_ROLE\|supabase.*admin\|service.*key" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" --include="*.tsx" -iE "service.role|SERVICE_ROLE|supabase.*admin|service.*key" .
 ```
 - ✅ PASS: Zero results — service_role key never appears in frontend code
 - ❌ FAIL: Service_role key in any client-side file (bypasses ALL RLS)

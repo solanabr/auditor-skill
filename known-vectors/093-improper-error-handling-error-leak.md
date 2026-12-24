@@ -14,21 +14,21 @@ Server returns full stack trace or internal details in error responses — attac
 
 **Step 1: Check error handler**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "error.*handler\|catch.*error\|app\.use.*err" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "error.*handler|catch.*error|app\.use.*err" .
 ```
 - ✅ PASS: Global error handler catches all errors and returns generic message
 - ❌ FAIL: No global error handler — default Express handler exposes stack
 
 **Step 2: Check error response format**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A5 "catch.*error\|\.catch(" . | grep -iE "res\.\(json\|send\|status\)"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -A5 "catch.*error\|\.catch(" . | grep -iE "res\.(json|send|status)"
 ```
 - ✅ PASS: Error responses contain only a message code/string, no stack trace or internal details
 - ❌ FAIL: `res.json({ error: error.message, stack: error.stack })`
 
 **Step 3: Check for error.stack in responses**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "\.stack\b" . | grep -iE "res\.|response\.|send\|json"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" "\.stack\b" . | grep -iE "res\.|response\.|send|json"
 ```
 - ✅ PASS: Stack traces never sent in HTTP responses
 - ❌ FAIL: Stack traces in error responses

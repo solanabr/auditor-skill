@@ -29,7 +29,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 3: Check for HTTP redirect**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "redirect.*https\|force.*ssl\|upgrade.*insecure" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "redirect.*https|force.*ssl|upgrade.*insecure" .
 ```
 - ✅ PASS: HTTP requests redirect to HTTPS
 - ❌ FAIL: HTTP requests served without redirect

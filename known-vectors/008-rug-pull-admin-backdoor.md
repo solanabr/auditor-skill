@@ -21,7 +21,7 @@ grep -rn --include="*.rs" "pub fn" programs/*/src/instructions/ | grep -viE "tes
 
 **Step 2: Check for unrestricted withdrawal by admin**
 ```
-grep -rn --include="*.rs" -iE "withdraw.*admin\|admin.*withdraw\|emergency.*withdraw\|drain" programs/
+grep -rn --include="*.rs" -iE "withdraw.*admin|admin.*withdraw|emergency.*withdraw|drain" programs/
 ```
 - ✅ PASS: Admin cannot withdraw investor funds (only performance fees or admin fees from designated accounts)
 - ❌ FAIL: Admin can withdraw arbitrary amounts from the main vault
@@ -50,7 +50,7 @@ grep -rn --include="*.rs" "Pubkey::new_from_array\|pub const.*Pubkey" programs/
 
 **Step 6: Check fee redirection capability**
 ```
-grep -rn --include="*.rs" -iE "fee.*destination\|treasury\|fee.*recipient\|fee.*account" programs/
+grep -rn --include="*.rs" -iE "fee.*destination|treasury|fee.*recipient|fee.*account" programs/
 ```
 - ✅ PASS: Fee destination is immutable (set at fund creation) or requires multi-party approval to change
 - ❌ FAIL: Admin can silently redirect fees to any address

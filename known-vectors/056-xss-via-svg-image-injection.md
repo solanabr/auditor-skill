@@ -49,7 +49,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 6: Check for `<img>` tag vs direct SVG rendering**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" -E "<img.*src=|dangerouslySetInnerHTML" . | grep -iE "upload\|user\|avatar\|profile"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" -E "<img.*src=|dangerouslySetInnerHTML" . | grep -iE "upload|user|avatar|profile"
 ```
 - ✅ PASS: User images always in `<img>` tags (SVG scripts don't execute in `<img>`)
 - ❌ FAIL: User SVG content rendered via `dangerouslySetInnerHTML` or inline SVG

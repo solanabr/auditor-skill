@@ -14,14 +14,14 @@ Attacker creates hundreds of positions/accounts — batch operations exceed 1.4M
 
 **Step 1: Find all loops and iterations**
 ```
-grep -rn --include="*.rs" -iE "for.*in\|iter()\|remaining_accounts.*for\|\.len()" programs/*/src/instructions/
+grep -rn --include="*.rs" -iE "for.*in|iter\(\)|remaining_accounts.*for|\.len\(\)" programs/*/src/instructions/
 ```
 - Record: Every loop with what's being iterated
 
 **Step 2: Check for bounded iteration**
 ```
 # For each loop: is there a max count?
-grep -rn --include="*.rs" -B5 "for.*in\|iter()" programs/*/src/instructions/ | grep -iE "max\|limit\|cap\|MAX_"
+grep -rn --include="*.rs" -B5 "for.*in\|iter()" programs/*/src/instructions/ | grep -iE "max|limit|cap|MAX_"
 ```
 - ✅ PASS: All loops have explicit upper bounds (e.g., `for i in 0..min(len, MAX_POSITIONS)`)
 - ❌ FAIL: Loop iterates over unbounded user-controlled collection
@@ -35,7 +35,7 @@ grep -rn --include="*.rs" "ctx.remaining_accounts" programs/*/src/instructions/
 
 **Step 4: Check for user-created account limits**
 ```
-grep -rn --include="*.rs" -iE "max_positions\|max_investors\|max_.*count\|capacity" programs/*/src/state/
+grep -rn --include="*.rs" -iE "max_positions|max_investors|max_.*count|capacity" programs/*/src/state/
 ```
 - ✅ PASS: Hard cap on user-creatable entities per fund/protocol
 - ❌ FAIL: Unlimited positions/accounts can be created

@@ -20,14 +20,14 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 
 **Step 2: Check if routes are environment-gated**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -B5 "\/debug\|\/admin\|\/test\|\/swagger" . | grep -iE "NODE_ENV\|isDev\|isProduction"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -B5 "\/debug\|\/admin\|\/test\|\/swagger" . | grep -iE "NODE_ENV|isDev|isProduction"
 ```
 - ✅ PASS: Debug routes only registered when `NODE_ENV !== 'production'`
 - ❌ FAIL: Debug routes always registered regardless of environment
 
 **Step 3: Check for auth on admin routes**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -B3 "\/admin" . | grep -iE "auth\|verify\|middleware\|admin.*only"
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -B3 "\/admin" . | grep -iE "auth|verify|middleware|admin.*only"
 ```
 - ✅ PASS: Admin routes have authentication middleware
 - ❌ FAIL: Admin routes accessible without authentication

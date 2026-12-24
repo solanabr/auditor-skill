@@ -14,7 +14,7 @@ User input in `style` attributes — attacker uses CSS selectors + background UR
 
 **Step 1: Check for user-controlled styles**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" "style=\{.*\buser\b\|style=\{.*req\.\|style=\{.*input" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" "style={.*\buser\b\|style={.*req\.\|style={.*input" .
 ```
 - ✅ PASS: No user-controlled values in style attributes
 - ❌ FAIL: User input used in inline style values

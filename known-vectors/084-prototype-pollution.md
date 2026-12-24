@@ -14,7 +14,7 @@ category: devops
 
 **Step 1: Check for deep merge / deep extend**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "deep.*merge|deep.*extend|deepMerge|deepExtend|object\.assign.*req\.\|lodash.*merge|_.merge" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "deep.*merge|deep.*extend|deepMerge|deepExtend|object\.assign.*req\.|lodash.*merge|_.merge" .
 ```
 - ✅ PASS: No deep merge of user input into objects
 - ❌ FAIL: User input deep-merged into application objects

@@ -21,7 +21,7 @@ grep -rn --include="*.rs" -iE "shares|total_supply|mint_to|share_price|per_share
 **Step 2: Check for virtual offset (inflation protection)**
 ```
 # Look for a minimum initial deposit, virtual shares, or dead shares pattern
-grep -rn --include="*.rs" -iE "virtual|dead_shares|minimum.*deposit|min_deposit\|MINIMUM" programs/
+grep -rn --include="*.rs" -iE "virtual|dead_shares|minimum.*deposit|min_deposit|MINIMUM" programs/
 ```
 - ✅ PASS: Virtual offset (e.g., 1000 virtual shares) or minimum first deposit that prevents the attack
 - ❌ FAIL: No protection — `shares = deposit * total_shares / total_assets` with no minimum

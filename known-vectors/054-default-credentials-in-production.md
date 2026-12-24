@@ -28,7 +28,7 @@ grep -rn --include="*.yml" -iE "password|MONGO_.*=|POSTGRES_.*=" docker-compose*
 
 **Step 3: Check for development backdoors**
 ```
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "if.*dev\|bypass.*auth\|skip.*auth\|test.*mode" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -iE "if.*dev|bypass.*auth|skip.*auth|test.*mode" .
 ```
 - ✅ PASS: No auth bypass backdoors
 - ❌ FAIL: Development auth bypass that could be triggered in production
