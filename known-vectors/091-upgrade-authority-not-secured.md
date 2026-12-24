@@ -6,7 +6,7 @@ category: devops
 ---
 
 ### 91 — Upgrade Authority Not Secured
-**Severity: 10** | **Real: Wormhole governance exploit, multiple rug pulls via authority abuse**
+**Severity: 10** | **Real: Ankr aBNBc (2022-12-02, $5M, BNB Chain: a stolen deployer key upgraded the token to a version that let the attacker mint freely)**
 
 Solana program upgrade authority is a single hot wallet — attacker compromises it and deploys malicious program.
 
