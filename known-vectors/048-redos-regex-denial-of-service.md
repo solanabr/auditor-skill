@@ -21,7 +21,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 **Step 2: Check for ReDoS-prone patterns**
 ```
 # Dangerous patterns: nested quantifiers (a+)+, overlapping alternation, backreferences
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -E "(\+|\*)\)(\+|\*|{)" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.ts" -E "(\+|\*)\)(\+|\*|\{)" .
 ```
 - ✅ PASS: No nested quantifiers or user-constructed regex
 - ❌ FAIL: Nested quantifiers like `(a+)+` or `(a|a)+`
