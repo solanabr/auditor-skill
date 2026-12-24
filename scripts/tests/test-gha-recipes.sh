@@ -875,6 +875,39 @@ else
     "[.github/actions/x/action.yml .github/workflows/hidden.yml ]"
   fail=1
 fi
+# That grep also skips a file it reads as binary, which no ignore rule names, so the same six places compare what git
+# tracks under .github/ with what the session's grep reads. Run as written with a grep that takes -I, as Claude Code's
+# does, the comparison names a tracked workflow that holds a NUL byte and not the plain one beside it. (Claude Code's own
+# grep is not run here: nothing on the runner has it.)
+binls='"<auditor-skill root>/scripts/git-ro.sh" ls-files -- .github/'
+bingrep="grep -rl --include='*.yml' --include='*.yaml' -e '' .github/"
+binmiss=""
+for f in "$doc" "$kv/$KV080" "$kv/$KV116" "$kv/$KV139" "$kv/$KV140" "$root/references/orchestration/pre-scan.md"; do
+  case "$f" in
+    */pre-scan.md) got=$(grep '^| no .\.github/workflows/' "$f") ;;
+    *) got=$(awk '/^## GitHub Actions \(CI trigger trust\)/ || /^#### Verification Procedure/ { s = 1; next }
+         s && (/^# R1 / || /^\*\*Step 1:/) { exit } s' "$f") ;;
+  esac
+  if [ "$(printf '%s\n' "$got" | spans "$binls")" != "$binls" ] || [ "$(printf '%s\n' "$got" | spans "$bingrep")" != "$bingrep" ]
+  then binmiss="$binmiss ${f##*/}"; fi
+done
+binrun=${binls#'"<auditor-skill root>/scripts/git-ro.sh"'}; binrun="\"$root/scripts/git-ro.sh\"$binrun"
+bin="$work/binary"; mkdir -p "$bin/.github/workflows"
+(cd "$bin" && export HOME="$work/kl-home" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+    GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid \
+  && git init -q . && printf 'on: issue_comment\n# \000\n' > .github/workflows/nul.yml \
+  && printf 'on: push\n' > .github/workflows/open.yml && git add .github && git commit -qm init \
+  && eval "$binrun" | LC_ALL=C sort > "$work/binary.tracked") </dev/null >/dev/null 2>&1
+(cd "$bin" && grep() { command grep -I "$@"; } && eval "$bingrep") </dev/null 2>/dev/null \
+  | sed 's#^\.github//*#.github/#' | LC_ALL=C sort > "$work/binary.read"
+got=$(LC_ALL=C comm -23 "$work/binary.tracked" "$work/binary.read" | tr '\n' ' ')
+if [ -z "$binmiss" ] && [ "$got" = ".github/workflows/nul.yml " ] && [ "$(cat "$work/binary.read")" = .github/workflows/open.yml ]; then
+  echo "ok   the comparison that comes before the recipes names the tracked workflow grep reads as binary"
+else
+  echo "FAIL the comparison before the recipes: missing from [${binmiss# }]; it named [$got], want" \
+    "[.github/workflows/nul.yml ], and grep read [$(tr '\n' ' ' < "$work/binary.read")]"
+  fail=1
+fi
 # A lone CR, and U+2028 for a YAML 1.1 parser, ends a YAML line but not grep's, so a comment before one hides what
 # follows it from the commands that skip a comment however it ends. Known limits counts, in a span of its own (a double
 # backtick, since its bracket holds one), the YAML lines that hold a character outside printable ASCII. Run as written,
