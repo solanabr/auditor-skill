@@ -14,7 +14,7 @@ Attacker modifies CI workflow or compromises CI tool — injects malicious code 
 
 #### Verification Procedure
 
-First run `"<auditor-skill root>/scripts/git-ro.sh" ls-files -c -i --exclude-standard -- .github/`. It lists the tracked workflows and actions that an ignore rule hides from Claude Code's grep, and so from every step below: read each one whole. When it refuses, fails or notes that it read nothing, say so in Coverage & Limitations (`discovery/grep-commands.md`, the listing before R1).
+First run `"<auditor-skill root>/scripts/git-ro.sh" ls-files -c -i --exclude-standard -- .github/`. It lists the tracked workflows and actions that an ignore rule hides from Claude Code's grep, and so from every step below: read each one whole. Then compare `"<auditor-skill root>/scripts/git-ro.sh" ls-files -- .github/` with `grep -rl --include='*.yml' --include='*.yaml' -e '' .github/`: a workflow or action in the first list and not in the second is one the grep reads as binary (a NUL, a byte that is not UTF-8) or an ignore rule hides, so read it whole too. When a listing refuses, fails or notes that it read nothing, say so in Coverage & Limitations (`discovery/grep-commands.md`, the listings before R1).
 
 **Step 1: List all CI workflows**
 ```
