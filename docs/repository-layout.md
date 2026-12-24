@@ -18,7 +18,7 @@ auditor-skill/
 ├── LICENSE                  ← MIT
 ├── install.sh               ← The install script (README, Installation, Option 2)
 ├── .claude-plugin/          ← plugin.json and marketplace.json: the `auditor` plugin and its marketplace
-├── .github/                 ← CI workflows (corpus-check, plugin-validate, vendor-delta), Dependabot, the PR template
+├── .github/                 ← CI workflows (corpus-check, corpus-macos, plugin-validate, vendor-delta), Dependabot, the PR template
 │
 ├── known-vectors/           ← Individual attack vector files (for contributors)
 │   ├── INDEX.md             ← One-line index of all vectors

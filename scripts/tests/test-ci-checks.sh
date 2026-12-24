@@ -1049,7 +1049,7 @@ macpath() { # macpath FILE -> one line per step of its corpus-macos job that doe
       else if (k == "run") { run = 1; if (v ~ /^[|>]/) blk = "run"; else first = v } }
     END { flush(); if (!seen) print f ": no corpus-macos job"; else if (!nst) print f ": no step read in the corpus-macos job" }' "$1"
 }
-probs=$(macpath "$ROOT/.github/workflows/corpus-check.yml")
+probs=$(macpath "$ROOT/.github/workflows/corpus-macos.yml")
 if [ -z "$probs" ]; then pass=$((pass + 1)); echo "PASS workflows: every step of the macOS job runs under the stock PATH"
 else failn=$((failn + 1)); echo "FAIL workflows: steps of the macOS job run off the stock PATH"; echo "$probs"; fi
 # the check itself: an action on the image's PATH or with Homebrew's rustup on the PATH its env gives, and a run:
@@ -1114,7 +1114,7 @@ macrust() { # macrust FILE -> yes when a step of its corpus-macos job runs cargo
     wd && ct { found = 1 }
     END { print (found ? "yes" : "no") }' "$1"
 }
-if [ "$(macrust "$ROOT/.github/workflows/corpus-check.yml")" = yes ]; then pass=$((pass + 1))
+if [ "$(macrust "$ROOT/.github/workflows/corpus-macos.yml")" = yes ]; then pass=$((pass + 1))
   echo "PASS workflows: the macOS job runs tools/auditor-tools' unit tests"
 else failn=$((failn + 1)); echo "FAIL workflows: no step of the macOS job runs cargo test in tools/auditor-tools"; fi
 { printf 'jobs:\n  corpus-macos:\n    steps:\n      - name: tests\n        run: cargo test --no-fail-fast\n'

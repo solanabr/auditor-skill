@@ -284,12 +284,13 @@ under the lowercase name.
   name. It runs the commands in §2. Every suite runs before the step fails, and the failed ones are listed.
   It sets `REQUIRE_TOOLCHAIN=1`, so the PoC runner's suite fails when cargo or rustup is missing instead of
   skipping its real-toolchain checks.
-- **`corpus-check`, job "macOS, bash 3.2 and BSD tools (advisory)"**: the same checks, except the
+- **`corpus-macos`**: weekly and on demand, the checks of the job above, except the
   pull-request attribution check, on `macos-26`, with a stock PATH plus `~/.cargo/bin` that its
   stock-toolchain step asserts. When `~/.cargo/bin` lacks cargo or rustup, the job installs both there with
   rustup first. Its last step runs the unit tests of `tools/auditor-tools`, whose cases for a path macOS
   spells through `/System/Volumes/Data` or in other letters test nothing on ubuntu. It is not a required
-  check. A newer push to the same ref cancels its older run.
+  check. No push or pull request starts it: run it by hand on a branch that changes what bash 3.2 or the
+  BSD tools read.
 - **`corpus-check`, job "auditor-tools build and audit-logs parity"**: builds `tools/auditor-tools` as a
   user does (`cargo build --release --locked`) with warnings denied, runs the unit tests, and runs
   `scripts/tests/test-audit-logs.sh` against that release binary. It is not a required check.
