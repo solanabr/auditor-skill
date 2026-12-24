@@ -1,8 +1,4 @@
 <p align="center">
-  <img src="assets/banner.png" alt="auditor-skill — a security audit skill for Solana programs and the code around them" width="100%">
-</p>
-
-<p align="center">
   <a href="https://github.com/solanabr/auditor-skill/actions/workflows/corpus-check.yml"><img src="https://github.com/solanabr/auditor-skill/actions/workflows/corpus-check.yml/badge.svg" alt="corpus-check"></a>
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT">
   <img src="https://img.shields.io/badge/Claude_Code-plugin-purple" alt="Claude Code plugin">
