@@ -27,7 +27,7 @@ auditor-skill/
 │   ├── ...
 │   ├── 100-insufficient-backup-disaster-recovery.md
 │   ├── ...
-│   └── 141-host-kernel-network-attack-surface.md
+│   └── 145-collateral-lst-stored-exchange-rate.md
 │
 ├── checklists/              ← 20 micro-checklists (the core verification items)
 │   ├── 01-program-account-validation.md
