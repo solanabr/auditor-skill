@@ -36,7 +36,7 @@ grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --in
 **Step 4: Check React's default escaping**
 ```
 # React auto-escapes {variable} in JSX — but NOT dangerouslySetInnerHTML
-grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" "\{.*\.name\b\|\{.*\.title\b\|\{.*\.description\b" .
+grep -rn --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=target --include="*.tsx" -E "\{.*\.(name|title|description)\b" .
 ```
 - ✅ PASS: User text rendered via `{variable}` (React auto-escapes)
 - ❌ FAIL: User text rendered via `dangerouslySetInnerHTML` or `v-html`
