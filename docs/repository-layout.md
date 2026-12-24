@@ -18,7 +18,7 @@ auditor-skill/
 ├── LICENSE                  ← MIT
 ├── install.sh               ← The install script (README, Installation, Option 2)
 ├── .claude-plugin/          ← plugin.json and marketplace.json: the `auditor` plugin and its marketplace
-├── .github/                 ← CI workflows (corpus-check, plugin-validate, vendor-delta), Dependabot, the PR template
+├── .github/                 ← CI workflows (corpus-check, corpus-macos, plugin-validate, vendor-delta), Dependabot, the PR template
 │
 ├── known-vectors/           ← Individual attack vector files (for contributors)
 │   ├── INDEX.md             ← One-line index of all vectors
@@ -27,7 +27,7 @@ auditor-skill/
 │   ├── ...
 │   ├── 100-insufficient-backup-disaster-recovery.md
 │   ├── ...
-│   └── 141-host-kernel-network-attack-surface.md
+│   └── 145-collateral-lst-stored-exchange-rate.md
 │
 ├── checklists/              ← 20 micro-checklists (the core verification items)
 │   ├── 01-program-account-validation.md

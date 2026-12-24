@@ -4,9 +4,20 @@ What each release of auditor-skill added, newest first. The README's [What's new
 
 A patch release (X.Y.Z) moves only the plugin's version, which plugin users receive when they update the plugin; a minor release (X.Y.0) moves every version reference and is tagged with a GitHub Release ([docs/CONTRIBUTING.md §3](CONTRIBUTING.md#3-branch-and-pr-flow)). The entries name the pull requests they come from.
 
-## 7.7 (7.7.0 to 7.7.6, November and December 2026)
+## 7.7 (7.7.0 to 7.7.7, November and December 2026)
 
 7.7.0 is the minor release that closes the 7.6.x patch series: the patches 7.6.2 to 7.6.9 (#47 to #54) merged with it on 2026-11-04, as one stack. The host-kernel coverage (#58) merged before 7.7.2 and left the version as it was, so it shipped with 7.7.2 (#70, 2026-11-09). #70's description calls that content 7.7.1, a version that was never published.
+
+### 7.7.7 (#111 to #116)
+
+If you ran a PoC with cargo 1.100 or newer, run it again with this version: until now the runner did not make the check in the first entry.
+
+- **PoC runner on cargo 1.100.** Cargo 1.100 moved its build files, so `templates/poc/run.sh` no longer named the files from outside the crate that a build compiled in, nor refused inline assembly in an included file that is not `.rs`, and said nothing about it. It reads the old and the new layout now, and a `build-dir` set in cargo's config. A build whose dep-info it cannot find stops the run with exit 3 (#113, which closes #91).
+- **Workflows that grep reads as binary.** Claude Code's `grep` skips a workflow that holds a NUL or a byte that is not UTF-8, though GitHub runs it. The comparison that finds such a file now comes before the GitHub Actions recipes, in KV-080, KV-116, KV-139 and KV-140, and in the pre-scan (#112, which closes #59).
+- **KV-057 on macOS.** The pattern of Step 4 is one that BSD grep reads too; it listed nothing there (#111).
+- **KV-091's example.** It names Ankr's aBNBc (2022-12-02), a stolen deployer key, in place of Wormhole, whose loss was a signature-verification bug (#114, which closes #80).
+- **README.** The banner, whose counts and mock figures were out of date, is gone (#115, which closes #86).
+- **CI.** The macOS checks run weekly and on demand, in `corpus-macos`, and no longer on each push and pull request, where a job that GitHub found no runner for marked the whole run failed (#116).
 
 ### 7.7.6 (#87 to #89, #95 to #109)
 

@@ -77,7 +77,7 @@ What each release added: [What's new](#whats-new).
 ## The corpus
 
 - **Checklists:** 20 files, 1,485 verification items, each a check an auditor can mark PASS, FAIL or N/A from the code.
-- **Known vectors:** 141 attack procedures with numbered verification steps, indexed in [`known-vectors/INDEX.md`](known-vectors/INDEX.md).
+- **Known vectors:** 145 attack procedures with numbered verification steps, indexed in [`known-vectors/INDEX.md`](known-vectors/INDEX.md).
 - **References:** `references/methodologies/` holds 13 protocol playbooks (amm-clmm, lending, perps, oracles, stablecoin, liquid-staking, governance, bridges, wallets-multisig-custody, token-2022, nft-marketplaces, launchpads, token-registry-risk). Beside them sit the framework idioms, four vulnerability-class playbooks, the invariant catalog, the false-positive rules, the audit lifecycle, the detection & response track, and `references/depth-scope.md`, the selection quick-scan and diff-audit read.
 
 ### Supported languages & frameworks
@@ -340,6 +340,7 @@ Through 7.6.0, `install.sh` without a path installed into the current directory'
 
 Newest first; each entry in full, with the earlier releases: [docs/changelog.md](docs/changelog.md).
 
+- **7.7.7** — The PoC runner reads the build directory of cargo 1.100 and stops when it cannot tell what a build compiled in; the GitHub Actions recipes start by listing the workflows that grep reads as binary.
 - **7.7.6** — Hylo's stability-pool loss (KV-145, ECON-095..100), Agave v4.5's rent and address-translation changes (KV-142, KV-143), secret residue outside the repository (KV-144), and fixes: grep recipes that missed what they look for, a swapped price side, the rounding of redemptions, and checklists a Full audit skipped.
 - **7.7.5** — The README and docs rewritten, with a docs index, an FAQ and a changelog.
 - **7.7.4** — SQLite 3.54 in the Rust tools, through rusqlite 0.41, clearing RUSTSEC-2026-0459; building them now needs Rust 1.89 or newer.
